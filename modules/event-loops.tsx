@@ -13,5 +13,5 @@ export default function (
     "_event_loop_topology",
     _("Event-loop Topology"),
   );
-  option.render = () => new EventLoopTopology().render();
+  option.render = async () => new EventLoopTopology().render();
 }

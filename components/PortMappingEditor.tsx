@@ -715,13 +715,12 @@ class PortMappingEditor extends L.form.Value {
     }
     return null;
   }
-  write(section_id: string, formvalue: string | string[]): null {
+  write(section_id: string, formvalue: string | string[]): void {
     if (formvalue && formvalue.length > 0) {
       L.uci.set("portweaver", section_id, "port_mapping", formvalue);
     } else {
       L.uci.unset("portweaver", section_id, "port_mapping");
     }
-    return null;
   }
   validate = (_section_id: string, value: unknown): string | boolean => {
     // 验证端口映射格式

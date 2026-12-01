@@ -131,7 +131,7 @@ export default function (
       }
     };
 
-    o.render = () => {
+    o.render = async () => {
       if (logViewerCore) {
         logViewerCore.destroy();
       }

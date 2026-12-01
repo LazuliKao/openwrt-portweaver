@@ -64,12 +64,9 @@ export function addFrpNodeConfigSource(
   modeOption.description = _(
     "Choose the configuration source for this %s instance. Switching source clears the inactive external value.",
   ).format(label);
-  modeOption.onchange = (
-    _element: Element,
-    sectionId: string,
-    value: unknown,
-  ) => values.set(sectionId, "mode", String(value));
-  modeOption.write = (sectionId: string, formvalue: string): null => {
+  modeOption.onchange = (_event: Event, sectionId: string, value: unknown) =>
+    values.set(sectionId, "mode", String(value));
+  modeOption.write = (sectionId, formvalue) => {
     const mode = String(formvalue);
     L.uci.set("portweaver", sectionId, "config_mode", mode);
     if (mode === "external_file") {
@@ -80,7 +77,6 @@ export function addFrpNodeConfigSource(
       L.uci.unset("portweaver", sectionId, "config_path");
       L.uci.unset("portweaver", sectionId, "config_content");
     }
-    return null;
   };
 
   const formatOption = section.option(
@@ -96,11 +92,8 @@ export function addFrpNodeConfigSource(
   formatOption.value("json", "JSON");
   formatOption.depends("config_mode", "external_file");
   formatOption.depends("config_mode", "external_uci");
-  formatOption.onchange = (
-    _element: Element,
-    sectionId: string,
-    value: unknown,
-  ) => values.set(sectionId, "format", String(value));
+  formatOption.onchange = (_event: Event, sectionId: string, value: unknown) =>
+    values.set(sectionId, "format", String(value));
 
   const pathOption = section.option(
     form.Value,
@@ -114,11 +107,8 @@ export function addFrpNodeConfigSource(
     "Absolute path below the configured FRP configuration root. Parent directories must already exist.",
   );
   pathOption.depends("config_mode", "external_file");
-  pathOption.onchange = (
-    _element: Element,
-    sectionId: string,
-    value: unknown,
-  ) => values.set(sectionId, "path", String(value));
+  pathOption.onchange = (_event: Event, sectionId: string, value: unknown) =>
+    values.set(sectionId, "path", String(value));
 
   const editor = section.option(
     createFrpExternalConfigEditor({

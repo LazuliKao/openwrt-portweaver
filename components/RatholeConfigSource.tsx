@@ -261,13 +261,12 @@ class RatholeConfigEditor extends L.form.Value {
     return this.getValue(sectionId);
   }
 
-  write(sectionId: string, formvalue: string): null {
+  write(sectionId: string, formvalue: string | string[]): void {
     if (this.editorOptions.getMode(sectionId) === "external_uci") {
       L.uci.set("portweaver", sectionId, "config_content", formvalue);
     } else {
       L.uci.unset("portweaver", sectionId, "config_content");
     }
-    return null;
   }
 }
 
@@ -291,9 +290,9 @@ export function addRatholeNodeConfigSource(
   source.description = _(
     "External TOML replaces this node's built-in settings and services. Existing built-in values are retained for later use.",
   );
-  source.onchange = (_element: Element, sectionId: string, value: unknown) =>
+  source.onchange = (_event: Event, sectionId: string, value: unknown) =>
     values.set(sectionId, "mode", String(value));
-  source.write = (sectionId: string, formvalue: string): null => {
+  source.write = (sectionId, formvalue) => {
     const selected = String(formvalue);
     L.uci.set("portweaver", sectionId, "config_mode", selected);
     if (selected === "external_file")
@@ -304,7 +303,6 @@ export function addRatholeNodeConfigSource(
       L.uci.unset("portweaver", sectionId, "config_path");
       L.uci.unset("portweaver", sectionId, "config_content");
     }
-    return null;
   };
 
   const path = section.option(form.Value, "config_path", _("TOML File Path"));
@@ -315,7 +313,7 @@ export function addRatholeNodeConfigSource(
     "Absolute .toml path below the configured external configuration root. Parent directories must already exist.",
   );
   path.depends("config_mode", "external_file");
-  path.onchange = (_element: Element, sectionId: string, value: unknown) =>
+  path.onchange = (_event: Event, sectionId: string, value: unknown) =>
     values.set(sectionId, "path", String(value));
 
   const editor = section.option(

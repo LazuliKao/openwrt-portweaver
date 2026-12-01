@@ -45,11 +45,12 @@ tar -xJf openwrt-sdk-*.tar.xz
 cd openwrt-sdk-*
 ```
 
-2. 将软件包复制到 SDK：
+2. 生成 LuCI 源码包，再将软件包复制到 SDK（需要 Node.js 24 和 pnpm）：
 ```bash
 git clone https://github.com/LazuliKao/openwrt-portweaver.git
-cp -r openwrt-portweaver/package/portweaver package/network/portweaver
-cp -r openwrt-portweaver/package/luci-app-portweaver package/luci/applications/luci-app-portweaver
+(cd openwrt-portweaver && pnpm install --frozen-lockfile && pnpm package:generate)
+cp -a openwrt-portweaver/package/portweaver package/
+cp -a openwrt-portweaver/dist/package/luci-app-portweaver package/
 ```
 
 3. 更新 feeds 并构建：
@@ -202,6 +203,8 @@ pnpm install
 pnpm build
 ```
 
+- `pnpm build` 输出到 `dist/luci/`；远程开发的 `.env` 需设置 `LOCAL_DIST_PATH=dist/luci`。
+- `pnpm package:generate` 生成可交给 OpenWrt SDK 的 `dist/package/luci-app-portweaver/`。
 - TypeScript，自定义 JSX 工厂（非 React）
 - 2 空格缩进，Biome 格式化
 - 严格模式，目标 ES5
@@ -227,11 +230,11 @@ openwrt-portweaver/
 │   │   └── Makefile
 │   └── luci-app-portweaver/          # LuCI 界面软件包
 │       ├── Makefile
-│       ├── htdocs/
-│       │   └── luci-static/resources/view/portweaver/
-│       │       └── config.js         # 编译后的前端代码
 │       ├── po/                       # 翻译文件 (PO)
 │       └── root/                     # 菜单、权限等系统文件
+├── dist/                             # 本地生成，不提交到 Git
+│   ├── luci/                         # 主页面和 Taplo worker
+│   └── package/luci-app-portweaver/   # 生成的 LuCI 源码包
 ├── main.tsx                          # 前端入口文件
 ├── rsbuild.config.ts                 # 前端构建配置
 ├── tsconfig.json                     # TypeScript 配置

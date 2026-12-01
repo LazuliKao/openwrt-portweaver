@@ -401,7 +401,7 @@ class FrpExternalConfigEditor extends L.form.Value {
     return this.getValue(sectionId);
   }
 
-  write(sectionId: string, formvalue: string): null {
+  write(sectionId: string, formvalue: string | string[]): void {
     if (this.editorOptions.getMode(sectionId) === "external_uci") {
       L.uci.set(
         "portweaver",
@@ -412,7 +412,6 @@ class FrpExternalConfigEditor extends L.form.Value {
     } else {
       L.uci.unset("portweaver", sectionId, this.editorOptions.optionName);
     }
-    return null;
   }
 }
 

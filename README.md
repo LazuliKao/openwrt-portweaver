@@ -41,6 +41,7 @@ SSH_USERNAME=root
 SSH_PASSWORD=your_password
 # Or use SSH key: SSH_PRIVATE_KEY_PATH=~/.ssh/id_rsa
 SSH_REMOTE_PATH=/www/luci-static/resources/view/portweaver
+LOCAL_DIST_PATH=dist/luci
 ```
 
 3. Start remote development:
@@ -55,15 +56,15 @@ This will auto-compile and upload changes to your OpenWrt device.
 pnpm build
 ```
 
-## Build Output
+## Build an OpenWrt Package
 
-The TypeScript code will be compiled and bundled into:
-`./package/luci-app-portweaver/htdocs/luci-static/resources/view/portweaver/config.js`
+`pnpm build` writes `config.js` and its Taplo worker to `dist/luci/`. Run it before `pnpm i18n:export` to extract messages from the current bundle. If you already have a `.env` for remote development, set `LOCAL_DIST_PATH=dist/luci` there as well.
 
-This file is what gets packaged into the final IPK.
+To generate a source package for the OpenWrt SDK:
 
-## Notes
+```bash
+pnpm install --frozen-lockfile
+pnpm package:generate
+```
 
-- The source files (such as `main.tsx`, `components/`, `modules/`) are NOT included in the IPK package
-- Only the compiled output in `package/luci-app-portweaver/htdocs/` is packaged
-- Keep LuCI API compatibility when refactoring
+Copy `dist/package/luci-app-portweaver/` into your SDK's `package/` directory, with the LuCI feed available, then run `make package/luci-app-portweaver/compile V=s` from the SDK root. The generated directory includes the Makefile, fresh web assets, LuCI menu and permissions, UCI defaults, and translations. Nightly and tagged CI builds use the same source-package generation step before building IPK/APK files.

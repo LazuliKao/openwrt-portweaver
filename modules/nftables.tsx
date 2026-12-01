@@ -13,7 +13,7 @@ export default function (
     "_nftables_rules",
     _("nftables Rules"),
   );
-  o.render = () => {
+  o.render = async () => {
     const viewer = new NftablesRulesViewer();
     return viewer.render();
   };

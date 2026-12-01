@@ -1,19 +1,30 @@
 name: Check Frontend
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      source-ref:
+        type: string
+        required: true
+      version:
+        type: string
+        required: false
+
+permissions:
+  contents: read
 
 jobs:
   check:
-    name: Typecheck, lint, and build
+    name: Typecheck, lint, and package LuCI
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source-ref || github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -35,5 +46,20 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Build production bundle
-        run: pnpm build
+      - name: Set LuCI package version for release
+        if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${VERSION}/" package/luci-app-portweaver/Makefile
+
+      - name: Generate and archive LuCI package
+        run: |
+          pnpm package:generate
+          tar -czf dist/luci-app-portweaver.tar.gz -C dist/package luci-app-portweaver
+
+      - name: Upload LuCI source package
+        uses: actions/upload-artifact@v7
+        with:
+          name: luci-app-portweaver-source
+          path: dist/luci-app-portweaver.tar.gz
+          if-no-files-found: error

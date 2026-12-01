@@ -21,40 +21,39 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     outputs:
       version: ${{ steps.meta.outputs.version }}
+      source-sha: ${{ steps.meta.outputs.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', env.TAG) }}
 
       - id: meta
         name: Resolve release version
         run: |
+          if [[ ! "$TAG" =~ ^v[0-9][0-9A-Za-z.+-]*$ ]]; then
+            echo "Invalid release tag: $TAG" >&2
+            exit 1
+          fi
           VERSION="${TAG#v}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "Using release version ${VERSION} from ${TAG}"
-
-      - name: Sync version in Makefiles
-        run: |
-          VERSION="${{ steps.meta.outputs.version }}"
-          sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${VERSION}/" package/portweaver/Makefile
-          sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${VERSION}/" package/portweaver-lite/Makefile
-          sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${VERSION}/" package/luci-app-portweaver/Makefile
-          echo "Updated Makefiles:"
-          grep '^PKG_VERSION:=' package/portweaver/Makefile
-          grep '^PKG_VERSION:=' package/portweaver-lite/Makefile
-          grep '^PKG_VERSION:=' package/luci-app-portweaver/Makefile
 
       - name: Commit version bump
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+          TAG_COMMIT: ${{ steps.meta.outputs.sha }}
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          TAG_COMMIT=$(git rev-list -n 1 "$TAG")
-          BRANCH=$(git for-each-ref --format='%(refname:short)' refs/remotes/origin --contains "$TAG_COMMIT" | grep -Ev '^origin/HEAD$' | sed 's#^origin/##' | head -1)
+          BRANCH=$(git for-each-ref --count=1 --format='%(refname:lstrip=3)' \
+            --exclude=refs/remotes/origin/HEAD --contains "$TAG_COMMIT" refs/remotes/origin)
           BRANCH=${BRANCH:-$DEFAULT_BRANCH}
           git checkout "$BRANCH"
+          sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${VERSION}/" \
+            package/{portweaver,portweaver-lite,luci-app-portweaver}/Makefile
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package/portweaver/Makefile package/portweaver-lite/Makefile package/luci-app-portweaver/Makefile
@@ -65,9 +64,16 @@ jobs:
             git push origin HEAD:"$BRANCH"
           fi
 
+  luci-package:
+    needs: [prepare]
+    uses: ./.github/workflows/check-frontend.yml
+    with:
+      source-ref: ${{ needs.prepare.outputs.source-sha }}
+      version: ${{ needs.prepare.outputs.version }}
+
   build:
     name: ${{ matrix.pkg }} / ${{ matrix.arch }} (${{ matrix.openwrt_version }})
-    needs: [prepare]
+    needs: [prepare, luci-package]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -151,9 +157,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ needs.prepare.outputs.source-sha }}
           fetch-depth: 0
-      - name: Git pull updated branch
-        run: git pull origin main || true
+
+      - name: Set backend package versions
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${VERSION}/" package/{portweaver,portweaver-lite}/Makefile
+
+      - name: Download generated LuCI package
+        uses: actions/download-artifact@v8
+        with:
+          name: luci-app-portweaver-source
+          path: ${{ runner.temp }}/luci-package
+      - name: Install LuCI package into SDK feed
+        run: |
+          rm -rf package/luci-app-portweaver
+          tar -xzf "$RUNNER_TEMP/luci-package/luci-app-portweaver.tar.gz" -C package
 
       - name: Build with OpenWrt SDK
         id: build_openwrt
@@ -164,11 +184,14 @@ jobs:
           ARCH: ${{ matrix.arch }}-${{ matrix.openwrt_version }}
           V: ${{ runner.debug == '1' && 's' || '' }}
 
-      - name: List built packages
+      - name: Verify and list built packages
         run: |
           echo "=== Listing bin directory ==="
-          find bin -type f \( -name "*.ipk" -o -name "*.apk" \) || true
-          ls -lhR bin/ || true
+          find bin -type f \( -name "*.ipk" -o -name "*.apk" \)
+          if [[ -z "$(find bin -type f \( -name 'luci-app-portweaver*.ipk' -o -name 'luci-app-portweaver*.apk' \) -print -quit)" ]]; then
+            echo "SDK did not produce a luci-app-portweaver package" >&2
+            exit 1
+          fi
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
@@ -194,6 +217,7 @@ jobs:
       - name: Download All Release Artifacts
         uses: actions/download-artifact@v8
         with:
+          pattern: release-portweaver-*
           path: all-artifacts
 
       - name: Organize Release Files

@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "rsbuild build",
+    "package:generate": "pnpm build && node scripts/generate-luci-package.mjs",
     "check": "biome check",
     "dev": "rsbuild dev",
     "dev:remote": "dotenvx run -- luci-types dev",

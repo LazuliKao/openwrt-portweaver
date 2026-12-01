@@ -314,13 +314,12 @@ class FrpNodeSelector extends L.form.Value {
     }
     return [];
   }
-  write(section_id: string, formvalue: string[] | string): null {
+  write(section_id: string, formvalue: string[] | string): void {
     if (formvalue && formvalue.length > 0) {
       L.uci.set("portweaver", section_id, "frpc_nodes", formvalue);
     } else {
       L.uci.unset("portweaver", section_id, "frpc_nodes");
     }
-    return null;
   }
 
   isValid(_section_id: string): boolean {
