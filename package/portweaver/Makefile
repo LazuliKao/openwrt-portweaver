@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=portweaver
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 
 PKG_SOURCE_DATE:=2026-11-26
 PKG_SOURCE_VERSION:=9ac6bd3f6fffa6462b60d2becc63fdae1c84eb91
@@ -32,7 +32,7 @@ define Package/portweaver
   CATEGORY:=Network
   TITLE:=Port forwarding and NAT traversal tool
   URL:=https://github.com/LazuliKao/portweaver
-  DEPENDS:=+libuci @!(TARGET_mips||TARGET_mipsel||TARGET_mips64||TARGET_mips64el)
+  DEPENDS:=+libuci +libubus +libubox +libblobmsg-json +firewall4 +nftables-json @!(TARGET_mips||TARGET_mipsel||TARGET_mips64||TARGET_mips64el)
   PROVIDES:=portweaver-impl
 endef
 

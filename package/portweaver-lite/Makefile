@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=portweaver-lite
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 
 PKG_SOURCE_DATE:=2026-11-26
 PKG_SOURCE_VERSION:=9ac6bd3f6fffa6462b60d2becc63fdae1c84eb91
@@ -32,7 +32,7 @@ define Package/portweaver-lite
   CATEGORY:=Network
   TITLE:=Port forwarding tool (lite, no frpc/frps/ddns)
   URL:=https://github.com/LazuliKao/portweaver
-  DEPENDS:=+libuci
+  DEPENDS:=+libuci +libubus +libubox +libblobmsg-json +firewall4 +nftables-json
   PROVIDES:=portweaver-impl
 endef
 
