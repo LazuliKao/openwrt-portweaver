@@ -31,23 +31,16 @@ export class main extends L.view {
           console.warn("ubus get_full_status failed:", err);
           return {} as FullStatusResponse;
         }),
-      L.fs
-        .exec("/usr/bin/portweaver", ["version", "--json"])
-        .then((res: any) => {
-          if (res && res.code === 0 && res.stdout) {
-            try {
-              const info = JSON.parse(res.stdout) as VersionResponse;
-              setVersionInfo(info);
-              return info;
-            } catch (e) {
-              console.warn("Failed to parse portweaver version JSON:", e);
-            }
-          }
+      rpcClient
+        .getVersion()
+        .catch((err: unknown) => {
+          console.warn("ubus get_version failed:", err);
           return null;
         })
-        .catch((err: any) => {
-          console.warn("exec portweaver version failed:", err);
-          return null;
+        .then((res) => {
+          const info = res?.version ? res : null;
+          setVersionInfo(info);
+          return info;
         }),
     ]);
   }

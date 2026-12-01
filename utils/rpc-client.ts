@@ -2,6 +2,7 @@ import type {
   FullStatusResponse,
   LoopTopologyResponse,
   ProjectStatus,
+  VersionResponse,
 } from "@/types/portweaver";
 import type { InfoResponse } from "./../types/portweaver/index";
 import type { DdnsStatusResponse } from "@/types/portweaver/ddns";
@@ -154,6 +155,11 @@ export function createRpcClient(rpc: typeof L.rpc) {
     method: "get_full_status",
   });
 
+  const getVersion = rpc.declare<VersionResponse>({
+    object: "portweaver",
+    method: "get_version",
+  });
+
   const getLoopTopology = rpc.declare<LoopTopologyResponse>({
     object: "portweaver",
     method: "get_loop_topology",
@@ -251,6 +257,7 @@ export function createRpcClient(rpc: typeof L.rpc) {
     clearFrpsLogs,
     getFrpsProxyStats,
     getFullStatus,
+    getVersion,
     getLoopTopology,
     getNftablesRules,
     reloadConfig,
