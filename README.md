@@ -58,6 +58,26 @@ pnpm build
 
 ## Build an OpenWrt Package
 
+### Use the generated feed
+
+The `package` branch contains both backend recipes and the prebuilt LuCI assets, so you can build with the OpenWrt SDK without Node.js. Add this line to `feeds.conf` alongside the SDK's standard feeds, including `luci`:
+
+```text
+src-git portweaver https://github.com/LazuliKao/openwrt-portweaver.git;package
+```
+
+```sh
+./scripts/feeds update -a
+./scripts/feeds install -p portweaver portweaver luci-app-portweaver
+make defconfig
+make package/portweaver/compile V=s
+make package/luci-app-portweaver/compile V=s
+```
+
+For the lite variant, replace the backend package name and build target with `portweaver-lite`. The feed name after `-p` stays `portweaver`.
+
+### Build from a source checkout
+
 `pnpm build` writes `config.js` and its Taplo worker to `dist/luci/`. Run it before `pnpm i18n:export` to extract messages from the current bundle. If you already have a `.env` for remote development, set `LOCAL_DIST_PATH=dist/luci` there as well.
 
 To generate a source package for the OpenWrt SDK:

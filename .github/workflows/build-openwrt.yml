@@ -48,6 +48,31 @@ jobs:
     with:
       source-ref: ${{ needs.update-hash.outputs.source-sha }}
 
+  publish-feed:
+    name: Publish OpenWrt source feed
+    needs: [update-hash, luci-package]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-openwrt-package-feed
+      cancel-in-progress: false
+    steps:
+      - name: Checkout feed source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.update-hash.outputs.source-sha }}
+
+      - name: Download generated LuCI package
+        uses: actions/download-artifact@v8
+        with:
+          name: luci-app-portweaver-source
+          path: ${{ runner.temp }}/luci-package
+
+      - name: Publish package branch
+        run: bash scripts/publish-package-feed.sh "$RUNNER_TEMP/luci-package/luci-app-portweaver.tar.gz"
+
   build:
     name: ${{ matrix.pkg }} / ${{ matrix.arch }} (${{ matrix.openwrt_version }})
     runs-on: ubuntu-latest

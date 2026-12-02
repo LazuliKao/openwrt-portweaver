@@ -36,7 +36,25 @@ opkg install luci-app-portweaver_*.ipk
 - mips_24kc (AR71xx/AR9xxx 路由器)
 - 及更多...
 
-#### 手动构建
+#### 使用生成版 feed
+
+`package` 分支包含两个后端配方和已构建的 LuCI 资源，使用它时 SDK 不需要 Node.js。保留 SDK 自带的 feeds（包括 `luci`），在 `feeds.conf` 中添加：
+
+```text
+src-git portweaver https://github.com/LazuliKao/openwrt-portweaver.git;package
+```
+
+```sh
+./scripts/feeds update -a
+./scripts/feeds install -p portweaver portweaver luci-app-portweaver
+make defconfig
+make package/portweaver/compile V=s
+make package/luci-app-portweaver/compile V=s
+```
+
+如需构建精简版，将后端包名和构建目标换成 `portweaver-lite`，`-p` 后面的 feed 名仍是 `portweaver`。
+
+#### 从源码检出构建
 
 1. 设置 OpenWrt SDK：
 ```bash
