@@ -1,8 +1,33 @@
 import { StatusPanel } from "@/components/StatusPanel";
-import { rpcClient } from "@/utils/rpc-client";
+import { type ProjectCommandResponse, rpcClient } from "@/utils/rpc-client";
 import { isFeatureEnabled } from "@/utils/feature";
 const form = L.form;
 import type { Client } from "./client";
+
+function notifyListenerResult(reply: ProjectCommandResponse, id: number) {
+  if (reply?.id !== id || !reply.status)
+    throw new Error(_("Project command was not acknowledged"));
+  const state = reply.listener_status;
+  const messages = {
+    success: _("All local listeners started."),
+    partial: _(
+      "Only some local listeners started. Check project status for failed ports.",
+    ),
+    failed: _(
+      "Local listeners failed to start. Check project status for failed ports.",
+    ),
+    disabled: _("Local listeners are stopped."),
+    not_applicable: _("This project has no application listeners configured."),
+  };
+  const message =
+    (state && messages[state]) ||
+    _("Command acknowledged; this backend did not report a listener result.");
+  L.ui.addNotification(
+    null,
+    <p>{message}</p>,
+    state === "failed" ? "error" : state === "partial" ? "warning" : "info",
+  );
+}
 
 export default function (
   _m: LuCI.form.Map,
@@ -88,15 +113,16 @@ export default function (
       await _m.save();
       await L.uci.save();
       await rpcClient.uciCommit("portweaver");
-      const result = await rpcClient.reloadConfig();
+      await rpcClient.reloadConfig();
       L.ui.addNotification(
         null,
         <p>
-          {_("Config reloaded: %d project(s) restarted").format(result.changes)}
+          {_(
+            "Configuration saved. Reload queued; completion is not confirmed.",
+          )}
         </p>,
         "info",
       );
-      location.reload();
     } catch (err) {
       L.ui.addNotification(
         null,
@@ -126,16 +152,7 @@ export default function (
     const status = client.getProjectStatus(section_id);
     const newEnabled = !status?.enabled;
     try {
-      await rpcClient.setEnabled(idx, !!newEnabled);
-      L.ui.addNotification(
-        null,
-        <p>
-          {_("Runtime state updated to: %s").format(
-            newEnabled ? _("enabled") : _("disabled"),
-          )}
-        </p>,
-        "info",
-      );
+      notifyListenerResult(await rpcClient.setEnabled(idx, newEnabled), idx);
       const fullStatus = await rpcClient.getFullStatus();
       if (fullStatus) {
         client.updateFromFullStatus(fullStatus);
@@ -172,12 +189,7 @@ export default function (
       actionObj.restartBtn.disabled = true;
     }
     try {
-      await rpcClient.restartProject(idx);
-      L.ui.addNotification(
-        null,
-        <p>{_("Project restarted successfully")}</p>,
-        "info",
-      );
+      notifyListenerResult(await rpcClient.restartProject(idx), idx);
       const fullStatus = await rpcClient.getFullStatus();
       if (fullStatus) {
         client.updateFromFullStatus(fullStatus);

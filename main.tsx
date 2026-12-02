@@ -130,12 +130,12 @@ export class main extends L.view {
     try {
       await this.handleSave(ev);
       await rpcClient.uciCommit("portweaver");
-      const result = await rpcClient.reloadConfig();
+      await rpcClient.reloadConfig();
       L.ui.addNotification(
         null,
         <p>
-          {_("Config reloaded: %d project(s) restarted").format(
-            result?.changes ?? 0,
+          {_(
+            "Configuration saved. Reload queued; completion is not confirmed.",
           )}
         </p>,
         "info",
@@ -154,12 +154,16 @@ export class main extends L.view {
       await this.handleSave(ev);
       await rpcClient.uciCommit("portweaver");
       const res = await L.fs.exec("/etc/init.d/portweaver", ["restart"]);
-      if (res && res.code !== 0) {
-        throw new Error(res.stderr || res.stdout || `Exit code ${res.code}`);
+      if (res?.code !== 0) {
+        throw new Error(
+          res?.stderr || res?.stdout || _("Restart command failed"),
+        );
       }
       L.ui.addNotification(
         null,
-        <p>{_("Service restarted successfully")}</p>,
+        <p>
+          {_("Restart command completed; service readiness is not confirmed.")}
+        </p>,
         "info",
       );
     } catch (err: any) {

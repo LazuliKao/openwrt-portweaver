@@ -48,6 +48,17 @@ export interface RatholeConfigResponse {
   error: string;
 }
 
+export interface ProjectCommandResponse {
+  id: number;
+  status: string;
+  listener_status?:
+    | "success"
+    | "partial"
+    | "failed"
+    | "disabled"
+    | "not_applicable";
+}
+
 export function createRpcClient(rpc: typeof L.rpc) {
   const getRatholeStatus = rpc.declare<RatholeStatus>({
     object: "portweaver",
@@ -91,9 +102,13 @@ export function createRpcClient(rpc: typeof L.rpc) {
     object: "portweaver",
     method: "list_projects",
   });
-  const setEnabled = rpc.declare<void, [id: number, enabled: boolean]>({
+  const setEnabled = rpc.declare<
+    ProjectCommandResponse,
+    [id: number, enabled: boolean]
+  >({
     object: "portweaver",
     method: "set_enabled",
+    reject: true,
     params: ["id", "enabled"],
   });
 
@@ -170,14 +185,20 @@ export function createRpcClient(rpc: typeof L.rpc) {
     method: "get_nftables_rules",
   });
 
-  const reloadConfig = rpc.declare<{
+  const requestReload = rpc.declare<{
     success: boolean;
     changes: number;
     message: string;
   }>({
     object: "portweaver",
     method: "reload_config",
+    reject: true,
   });
+  async function reloadConfig(): Promise<void> {
+    const reply = await requestReload();
+    if (reply?.success !== true)
+      throw new Error(_("Reload was not acknowledged"));
+  }
 
   const readFrpConfig = rpc.declare<FrpConfigResponse, [FrpConfigKind, string]>(
     {
@@ -205,12 +226,10 @@ export function createRpcClient(rpc: typeof L.rpc) {
     params: ["kind", "format", "path", "content", "reload"],
   });
 
-  const restartProject = rpc.declare<
-    { id: number; status: string },
-    [id: number]
-  >({
+  const restartProject = rpc.declare<ProjectCommandResponse, [id: number]>({
     object: "portweaver",
     method: "restart_project",
+    reject: true,
     params: ["id"],
   });
 
@@ -235,6 +254,7 @@ export function createRpcClient(rpc: typeof L.rpc) {
   const uciCommit = rpc.declare<void, [config: string]>({
     object: "uci",
     method: "commit",
+    reject: true,
     params: ["config"],
   });
 

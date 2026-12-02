@@ -14,6 +14,39 @@ msgstr ""
 msgid " - "
 msgstr " - "
 
+msgid "Configuration saved. Reload queued; completion is not confirmed."
+msgstr "配置已保存，重载请求已排队。尚未确认配置生效。"
+
+msgid "Reload was not acknowledged"
+msgstr "未收到重载请求的确认"
+
+msgid "Restart command failed"
+msgstr "重启命令失败"
+
+msgid "Restart command completed; service readiness is not confirmed."
+msgstr "重启命令已执行，尚未确认服务就绪。"
+
+msgid "Project command was not acknowledged"
+msgstr "未收到项目命令的确认"
+
+msgid "All local listeners started."
+msgstr "所有本地监听端口均已启动。"
+
+msgid "Only some local listeners started. Check project status for failed ports."
+msgstr "仅部分本地监听端口启动成功。请在项目状态中查看失败的端口。"
+
+msgid "Local listeners failed to start. Check project status for failed ports."
+msgstr "本地监听端口启动失败。请在项目状态中查看失败的端口。"
+
+msgid "Local listeners are stopped."
+msgstr "本地监听已停止。"
+
+msgid "This project has no application listeners configured."
+msgstr "此项目未配置应用层监听端口。"
+
+msgid "Command acknowledged; this backend did not report a listener result."
+msgstr "命令已收到，但此版本的后端未报告监听结果。"
+
 msgid " mapping(s)"
 msgstr "映射"
 

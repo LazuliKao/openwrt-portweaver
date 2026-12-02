@@ -116,10 +116,15 @@ export default function (
       }
 
       try {
-        await fs.exec("/etc/init.d/portweaver", ["restart"]);
+        const res = await fs.exec("/etc/init.d/portweaver", ["restart"]);
+        if (res?.code !== 0) throw new Error(_("Restart command failed"));
         ui.addNotification(
           null,
-          <p>{_("Service restarted successfully")}</p>,
+          <p>
+            {_(
+              "Restart command completed; service readiness is not confirmed.",
+            )}
+          </p>,
           "info",
         );
       } catch (_err) {
