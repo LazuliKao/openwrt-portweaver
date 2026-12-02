@@ -14,6 +14,24 @@ msgstr ""
 msgid " - "
 msgstr " - "
 
+msgid "Configuration saved and applied (generation %s)."
+msgstr "配置已保存并生效（配置代次 %s）。"
+
+msgid "Configuration saved and partially applied. Failed projects: %s; failed components: %s."
+msgstr "配置已保存，部分生效。失败项目数：%s；失败组件数：%s。"
+
+msgid "Configuration saved but rejected (%s). The previous configuration remains active."
+msgstr "配置已保存，但重载被拒绝（%s）。原配置仍在运行。"
+
+msgid "Configuration saved. Timed out waiting for the reload result."
+msgstr "配置已保存。等待重载结果超时。"
+
+msgid "Configuration saved. The reload queue is full; try again later."
+msgstr "配置已保存。重载队列已满，请稍后重试。"
+
+msgid "Configuration saved. The reload result could not be confirmed."
+msgstr "配置已保存。无法确认重载结果。"
+
 msgid "Configuration saved. Reload queued; completion is not confirmed."
 msgstr "配置已保存，重载请求已排队。尚未确认配置生效。"
 

@@ -130,16 +130,8 @@ export class main extends L.view {
     try {
       await this.handleSave(ev);
       await rpcClient.uciCommit("portweaver");
-      await rpcClient.reloadConfig();
-      L.ui.addNotification(
-        null,
-        <p>
-          {_(
-            "Configuration saved. Reload queued; completion is not confirmed.",
-          )}
-        </p>,
-        "info",
-      );
+      const notice = await rpcClient.reloadConfig();
+      L.ui.addNotification(null, <p>{notice.text}</p>, notice.level);
     } catch (err: any) {
       L.ui.addNotification(
         null,

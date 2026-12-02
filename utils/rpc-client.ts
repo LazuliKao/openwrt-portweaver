@@ -9,6 +9,11 @@ import type { DdnsStatusResponse } from "@/types/portweaver/ddns";
 import type { FrpcProxyStats } from "@/types/portweaver/frpc";
 import type { FrpsProxyStats } from "@/types/portweaver/frps";
 import type { RatholeMode, RatholeStatus } from "@/types/portweaver/rathole";
+import {
+  observeReload,
+  reloadNotice,
+  type ReloadResult,
+} from "./reload-result";
 
 export interface WolWakeResponse {
   success: boolean;
@@ -188,16 +193,21 @@ export function createRpcClient(rpc: typeof L.rpc) {
   const requestReload = rpc.declare<{
     success: boolean;
     changes: number;
+    operation_id?: string;
     message: string;
   }>({
     object: "portweaver",
     method: "reload_config",
     reject: true,
   });
-  async function reloadConfig(): Promise<void> {
-    const reply = await requestReload();
-    if (reply?.success !== true)
-      throw new Error(_("Reload was not acknowledged"));
+  const getReloadResult = rpc.declare<ReloadResult, [string]>({
+    object: "portweaver",
+    method: "get_reload_result",
+    params: ["operation_id"],
+    reject: true,
+  });
+  async function reloadConfig() {
+    return reloadNotice(await observeReload(requestReload, getReloadResult));
   }
 
   const readFrpConfig = rpc.declare<FrpConfigResponse, [FrpConfigKind, string]>(

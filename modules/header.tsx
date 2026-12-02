@@ -113,16 +113,8 @@ export default function (
       await _m.save();
       await L.uci.save();
       await rpcClient.uciCommit("portweaver");
-      await rpcClient.reloadConfig();
-      L.ui.addNotification(
-        null,
-        <p>
-          {_(
-            "Configuration saved. Reload queued; completion is not confirmed.",
-          )}
-        </p>,
-        "info",
-      );
+      const notice = await rpcClient.reloadConfig();
+      L.ui.addNotification(null, <p>{notice.text}</p>, notice.level);
     } catch (err) {
       L.ui.addNotification(
         null,

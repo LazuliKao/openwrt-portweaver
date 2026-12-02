@@ -13,6 +13,7 @@
 			"ubus": {
 				"portweaver": [
 					"get_version",
+					"get_reload_result",
 					"get_full_status",
 					"get_loop_topology",
 					"get_rathole_status",
