@@ -74,13 +74,17 @@ export async function observeReload(
   }
 }
 
+function formatResultNumber(value: number | null | undefined): string {
+  return typeof value === "number" ? String(value) : _("Unknown");
+}
+
 export function reloadNotice(result: Outcome) {
   switch (result.status) {
     case "applied":
       return {
         level: "info",
         text: _("Configuration saved and applied (generation %s).").format(
-          String(result.generation),
+          formatResultNumber(result.generation),
         ),
       };
     case "degraded":
@@ -89,8 +93,8 @@ export function reloadNotice(result: Outcome) {
         text: _(
           "Configuration saved and partially applied. Failed projects: %s; failed components: %s.",
         ).format(
-          String(result.failed_projects),
-          String(result.failed_components),
+          formatResultNumber(result.failed_projects),
+          formatResultNumber(result.failed_components),
         ),
       };
     case "rejected":

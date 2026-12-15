@@ -14,7 +14,8 @@
     "format": "biome format --write",
     "lint": "biome lint --write --unsafe",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "i18n:export": "dotenvx run -- luci-types i18n"
+    "i18n:export": "dotenvx run -- luci-types i18n",
+    "test": "node --test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.0",

@@ -185,13 +185,9 @@ jobs:
           V: ${{ runner.debug == '1' && 's' || '' }}
 
       - name: Verify and list built packages
-        run: |
-          echo "=== Listing bin directory ==="
-          find bin -type f \( -name "*.ipk" -o -name "*.apk" \)
-          if [[ -z "$(find bin -type f \( -name 'luci-app-portweaver*.ipk' -o -name 'luci-app-portweaver*.apk' \) -print -quit)" ]]; then
-            echo "SDK did not produce a luci-app-portweaver package" >&2
-            exit 1
-          fi
+        env:
+          PACKAGE: ${{ matrix.pkg }}
+        run: bash scripts/verify-sdk-packages.sh "$PACKAGE"
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7

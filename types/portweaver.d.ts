@@ -172,6 +172,7 @@ export interface VersionResponse {
   version: string;
   uci_mode: boolean;
   ubus_mode: boolean;
+  reload_operations_v1?: boolean;
   frpc_mode: boolean;
   frps_mode: boolean;
   rathole_client_mode?: boolean;

@@ -47,13 +47,11 @@ export default function (
         "use_nftables",
         _("Use nftables"),
       );
-      o.default = "0";
+      o.default = "1";
       o.rmempty = false;
       o.description = _(
         "Add nft rules directly to the nftables instead of adding uci entries to the OpenWrt firewall (fw4).",
       );
-      o.default = "1";
-      o.rmempty = false;
     }
   }
   {
