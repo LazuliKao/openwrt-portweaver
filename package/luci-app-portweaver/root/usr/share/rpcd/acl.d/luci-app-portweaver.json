@@ -1,0 +1,71 @@
+{
+	"luci-app-portweaver": {
+		"description": "Grant UCI and ubus access for LuCI PortWeaver app",
+		"read": {
+			"file": {
+				"/tmp/portweaver.log": [
+					"read"
+				]
+			},
+			"uci": [
+				"portweaver"
+			],
+			"ubus": {
+				"portweaver": [
+					"get_version",
+					"get_reload_result",
+					"get_full_status",
+					"get_loop_topology",
+					"get_rathole_status",
+					"get_rathole_info",
+					"get_frps_info",
+					"get_frpc_info",
+					"get_ddns_status",
+					"get_ddns_info",
+					"get_frpc_proxy_stats",
+					"get_frps_proxy_stats",
+					"list_projects",
+					"get_nftables_rules",
+					"read_frp_config",
+					"validate_frp_config",
+					"read_rathole_config",
+					"validate_rathole_config",
+					"wol_status"
+				]
+			}
+		},
+		"write": {
+			"file": {
+				"/etc/init.d/portweaver restart": [
+					"exec"
+				],
+				"/tmp/portweaver.log": [
+					"write"
+				]
+			},
+			"uci": [
+				"portweaver"
+			],
+			"ubus": {
+				"file": [
+					"exec"
+				],
+				"uci": [
+					"commit"
+				],
+				"portweaver": [
+					"set_enabled",
+					"clear_frpc_logs",
+					"clear_rathole_logs",
+					"clear_ddns_logs",
+					"clear_frps_logs",
+					"reload_config",
+					"restart_project",
+					"write_frp_config",
+					"write_rathole_config",
+					"wol_wake"
+				]
+			}
+		}
+	}
+}
