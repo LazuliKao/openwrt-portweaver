@@ -28,9 +28,10 @@ fi
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 feed="$stage/feed"
-mkdir -p "$feed/package"
-git archive "$source_sha" package/portweaver package/portweaver-lite | tar -xf - -C "$feed"
-tar -xzf "$archive" -C "$feed/package" luci-app-portweaver
+# Packages must sit at the feed root: OpenWrt's scripts/feeds only supports
+# "url;branch" src locations, so the feed root is the branch root.
+git archive "$source_sha" package/portweaver package/portweaver-lite | tar -x --strip-components=1 -C "$feed"
+tar -xzf "$archive" -C "$feed" luci-app-portweaver
 printf '%s\n' "$source_sha" > "$feed/.source-revision"
 cat > "$feed/README.md" <<EOF
 # PortWeaver OpenWrt source feed
@@ -49,7 +50,7 @@ EOF
 tree=$(
   export GIT_INDEX_FILE="$stage/index"
   git --git-dir="$git_dir" --work-tree="$feed" read-tree --empty
-  git -C "$feed" --git-dir="$git_dir" --work-tree="$feed" add --force -- .source-revision README.md package
+  git -C "$feed" --git-dir="$git_dir" --work-tree="$feed" add --force -- .source-revision README.md portweaver portweaver-lite luci-app-portweaver
   git --git-dir="$git_dir" --work-tree="$feed" write-tree
 )
 if [[ ${#parent[@]} -gt 0 && $tree == "$(git rev-parse "$previous^{tree}")" ]]; then
