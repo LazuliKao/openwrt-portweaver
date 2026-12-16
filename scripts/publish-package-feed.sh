@@ -28,6 +28,7 @@ fi
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 feed="$stage/feed"
+mkdir -p "$feed"
 # Packages must sit at the feed root: OpenWrt's scripts/feeds only supports
 # "url;branch" src locations, so the feed root is the branch root.
 git archive "$source_sha" package/portweaver package/portweaver-lite | tar -x --strip-components=1 -C "$feed"
