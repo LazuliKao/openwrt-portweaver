@@ -1,6 +1,6 @@
 # PortWeaver OpenWrt source feed
 
-This branch is generated from source commit `ec78d9aece2bcac45ea717628c1b50eeb15c00c0`.
+This branch is generated from source commit `87274edfaef0e1fd3663db56b31fbf6004615803`.
 Add the following line to your SDK's `feeds.conf`:
 
 ```text
