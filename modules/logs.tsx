@@ -1,5 +1,4 @@
 import { LogViewerCore } from "@/components/LogViewerCore";
-import { confirm } from "@/modules/dialog";
 
 const form = L.form;
 const fs = L.fs;
@@ -106,36 +105,6 @@ export default function (
       }
     };
 
-    const restartService = async () => {
-      if (
-        !(await confirm(
-          _("Are you sure you want to restart PortWeaver service?"),
-        ))
-      ) {
-        return;
-      }
-
-      try {
-        const res = await fs.exec("/etc/init.d/portweaver", ["restart"]);
-        if (res?.code !== 0) throw new Error(_("Restart command failed"));
-        ui.addNotification(
-          null,
-          <p>
-            {_(
-              "Restart command completed; service readiness is not confirmed.",
-            )}
-          </p>,
-          "info",
-        );
-      } catch (_err) {
-        ui.addNotification(
-          null,
-          <p>{_("Failed to restart service")}</p>,
-          "error",
-        );
-      }
-    };
-
     o.render = async () => {
       if (logViewerCore) {
         logViewerCore.destroy();
@@ -153,23 +122,6 @@ export default function (
 
       logViewerCore.init();
 
-      const restartButton = (
-        <button
-          type="button"
-          class="cbi-button cbi-button-apply"
-          onclick={() => restartService()}
-        >
-          {_("Restart Service")}
-        </button>
-      );
-
-      const footer = logViewerCore.getFooter();
-      const clearButton = logViewerCore.getClearButton();
-      if (footer && clearButton) {
-        footer.insertBefore(restartButton, clearButton);
-      } else if (footer) {
-        footer.appendChild(restartButton);
-      }
       return (
         <div style="height: max(calc(100vh - 800px), 500px); border: 1px solid var(--cbi-border-color); border-radius: 4px; overflow: hidden;">
           {coreElement}

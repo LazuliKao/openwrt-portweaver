@@ -18,8 +18,6 @@ const form = L.form;
 const uci = L.uci;
 type UnwrapPromise<T> = T extends Promise<infer R> ? R : T;
 export class main extends L.view {
-  private mapInstance?: LuCI.form.Map;
-
   override async load() {
     return Promise.all([
       uci.load("portweaver"),
@@ -51,8 +49,6 @@ export class main extends L.view {
       _("PortWeaver"),
       _("Port forwarding and NAT traversal configuration"),
     );
-    this.mapInstance = m;
-
     const s = m.section(form.NamedSection, "global", "portweaver");
     s.anonymous = true;
     s.addremove = false;
@@ -87,7 +83,7 @@ export class main extends L.view {
     const versionInfo = data[3] as VersionResponse | null;
     const client = new Client(fullStatus);
 
-    header(m, s, client, "settings");
+    header(s, client, "settings");
     config(m, s, client, "projects");
     eventLoops(m, s, "event_loops");
     if (version?.rathole_client_mode) rathole(s, "client");
@@ -111,125 +107,5 @@ export class main extends L.view {
     about(m, s, "about", versionInfo);
 
     return m.render();
-  }
-
-  override handleSave = async (_ev?: Event) => {
-    if (this.mapInstance) {
-      await this.mapInstance.save();
-    }
-    return L.uci.save();
-  };
-
-  override handleReset = async (_ev?: Event) => {
-    if (this.mapInstance) {
-      await this.mapInstance.reset();
-    }
-  };
-
-  override handleSaveApply = async (ev?: Event) => {
-    try {
-      await this.handleSave(ev);
-      await rpcClient.uciCommit("portweaver");
-      const notice = await rpcClient.reloadConfig();
-      L.ui.addNotification(null, <p>{notice.text}</p>, notice.level);
-    } catch (err: any) {
-      L.ui.addNotification(
-        null,
-        <p>{_("Failed to reload config: %s").format(err.toString())}</p>,
-        "error",
-      );
-    }
-  };
-
-  async handleSaveRestart(ev?: Event) {
-    try {
-      await this.handleSave(ev);
-      await rpcClient.uciCommit("portweaver");
-      const res = await L.fs.exec("/etc/init.d/portweaver", ["restart"]);
-      if (res?.code !== 0) {
-        throw new Error(
-          res?.stderr || res?.stdout || _("Restart command failed"),
-        );
-      }
-      L.ui.addNotification(
-        null,
-        <p>
-          {_("Restart command completed; service readiness is not confirmed.")}
-        </p>,
-        "info",
-      );
-    } catch (err: any) {
-      L.ui.addNotification(
-        null,
-        <p>{_("Failed to restart service: %s").format(err.toString())}</p>,
-        "error",
-      );
-    }
-  }
-
-  addFooter(): DocumentFragment {
-    const fragment = document.createDocumentFragment();
-
-    const pageActions = (
-      <div class="cbi-page-actions">
-        <button
-          type="button"
-          class="cbi-button cbi-button-apply"
-          onclick={(ev: Event) => this.handleSaveApply(ev)}
-        >
-          {_("Save & Apply")}
-        </button>
-        <button
-          type="button"
-          class="cbi-button cbi-button-negative"
-          style="margin-left: 8px;"
-          onclick={(ev: Event) => this.handleSaveRestart(ev)}
-        >
-          {_("Save & Restart")}
-        </button>
-        <button
-          type="button"
-          class="cbi-button cbi-button-save"
-          style="margin-left: 8px;"
-          onclick={async (ev: Event) => {
-            try {
-              await this.handleSave(ev);
-              await rpcClient.uciCommit("portweaver");
-              L.ui.addNotification(
-                null,
-                <p>{_("Configuration saved successfully")}</p>,
-                "info",
-              );
-            } catch (err: any) {
-              L.ui.addNotification(null, <p>{err.toString()}</p>, "error");
-            }
-          }}
-        >
-          {_("Save")}
-        </button>
-        <button
-          type="button"
-          class="cbi-button cbi-button-reset"
-          style="margin-left: 8px;"
-          onclick={async (ev: Event) => {
-            try {
-              await this.handleReset(ev);
-              L.ui.addNotification(
-                null,
-                <p>{_("Configuration reset successfully")}</p>,
-                "info",
-              );
-            } catch (err: any) {
-              L.ui.addNotification(null, <p>{err.toString()}</p>, "error");
-            }
-          }}
-        >
-          {_("Reset")}
-        </button>
-      </div>
-    );
-
-    fragment.appendChild(pageActions);
-    return fragment;
   }
 }

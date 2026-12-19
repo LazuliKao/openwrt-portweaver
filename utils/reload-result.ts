@@ -83,7 +83,7 @@ export function reloadNotice(result: Outcome) {
     case "applied":
       return {
         level: "info",
-        text: _("Configuration saved and applied (generation %s).").format(
+        text: _("Configuration reloaded (generation %s).").format(
           formatResultNumber(result.generation),
         ),
       };
@@ -91,7 +91,7 @@ export function reloadNotice(result: Outcome) {
       return {
         level: "warning",
         text: _(
-          "Configuration saved and partially applied. Failed projects: %s; failed components: %s.",
+          "Configuration partially applied. Failed projects: %s; failed components: %s.",
         ).format(
           formatResultNumber(result.failed_projects),
           formatResultNumber(result.failed_components),
@@ -101,36 +101,30 @@ export function reloadNotice(result: Outcome) {
       return {
         level: "error",
         text: _(
-          "Configuration saved but rejected (%s). The previous configuration remains active.",
+          "Reload rejected (%s). The previous configuration remains active.",
         ).format(result.reason || _("Unknown")),
       };
     case "queued":
       return {
         level: "info",
-        text: _(
-          "Configuration saved. Reload queued; completion is not confirmed.",
-        ),
+        text: _("Reload queued; completion is not confirmed."),
       };
     case "timeout":
       return {
         level: "warning",
-        text: _(
-          "Configuration saved. Timed out waiting for the reload result.",
-        ),
+        text: _("Timed out waiting for the reload result."),
       };
     case "queue_full":
       return {
         level: "warning",
-        text: _(
-          "Configuration saved. The reload queue is full; try again later.",
-        ),
+        text: _("The reload queue is full; try again later."),
       };
+    case "unacknowledged":
+      return { level: "error", text: _("Reload was not acknowledged") };
     default:
       return {
         level: "warning",
-        text: _(
-          "Configuration saved. The reload result could not be confirmed.",
-        ),
+        text: _("The reload result could not be confirmed."),
       };
   }
 }

@@ -235,7 +235,7 @@ export default function (
               null,
               <p>
                 {_(
-                  "Save and reload the changed WoL configuration before waking a target.",
+                  "Use Save & Apply for the changed WoL configuration before waking a target.",
                 )}
               </p>,
               "warning",

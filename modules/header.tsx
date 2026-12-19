@@ -1,4 +1,5 @@
 import { StatusPanel } from "@/components/StatusPanel";
+import { confirm } from "@/modules/dialog";
 import { type ProjectCommandResponse, rpcClient } from "@/utils/rpc-client";
 import { isFeatureEnabled } from "@/utils/feature";
 const form = L.form;
@@ -30,7 +31,6 @@ function notifyListenerResult(reply: ProjectCommandResponse, id: number) {
 }
 
 export default function (
-  _m: LuCI.form.Map,
   s: LuCI.form.NamedSection,
   client: Client,
   tab_id: string,
@@ -65,7 +65,7 @@ export default function (
     o.default = "/etc/portweaver";
     o.placeholder = "/etc/portweaver";
     o.description = _(
-      "Trusted root for external FRP and Rathole configuration files. Save and reload after changing this path before using file editor actions.",
+      "Trusted root for external FRP and Rathole configuration files. Use Save & Apply after changing this path before using file editor actions.",
     );
     o.validate = (_sectionId: string, value: unknown) => {
       const path = String(value || "");
@@ -97,28 +97,70 @@ export default function (
     };
   }
 
-  const o = s.taboption(
+  const reload = s.taboption(
     tab_id,
     form.Button,
     "_reload_config",
-    _("Reload Config"),
+    _("Reload Committed Configuration"),
   );
-  o.modalonly = false;
-  o.editable = true;
-  o.inputtitle = _("Reload");
-  o.onclick = async () => {
+  reload.inputtitle = _("Reload");
+  reload.description = _(
+    "Ask the running service to reload the committed configuration. Pending LuCI changes are not applied.",
+  );
+  reload.onclick = async () => {
+    await rpcClient
+      .reloadConfig()
+      .then((notice) => {
+        L.ui.addNotification(null, <p>{notice.text}</p>, notice.level);
+      })
+      .catch((err: unknown) => {
+        L.ui.addNotification(
+          null,
+          <p>{_("Failed to reload config: %s").format(String(err))}</p>,
+          "error",
+        );
+      });
+  };
+
+  const restart = s.taboption(
+    tab_id,
+    form.Button,
+    "_restart_service",
+    _("Restart Service"),
+  );
+  restart.inputtitle = _("Restart");
+  restart.description = _(
+    "Restart PortWeaver using the committed configuration. Pending LuCI changes are not applied.",
+  );
+  restart.onclick = async () => {
+    if (
+      !(await confirm(
+        _("Are you sure you want to restart PortWeaver service?"),
+      ))
+    ) {
+      return;
+    }
+
     try {
-      await _m.save();
-      await L.uci.save();
-      await rpcClient.uciCommit("portweaver");
-      const notice = await rpcClient.reloadConfig();
-      L.ui.addNotification(null, <p>{notice.text}</p>, notice.level);
+      const res = await L.fs.exec("/etc/init.d/portweaver", ["restart"]);
+      if (res?.code !== 0) {
+        throw new Error(
+          res?.stderr || res?.stdout || _("Restart command failed"),
+        );
+      }
+      L.ui.addNotification(
+        null,
+        <p>
+          {_("Restart command completed; service readiness is not confirmed.")}
+        </p>,
+        "info",
+      );
     } catch (err) {
       L.ui.addNotification(
         null,
         <p>
-          {_("Failed to reload config: %s").format(
-            (err as { message: string })?.message || String(err),
+          {_("Failed to restart service: %s").format(
+            err instanceof Error ? err.message : String(err),
           )}
         </p>,
         "error",

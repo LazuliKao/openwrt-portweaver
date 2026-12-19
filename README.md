@@ -12,6 +12,14 @@ utils/          # Utility functions
 main.tsx        # Main entry point
 ```
 
+## Saving and applying configuration
+
+- **Save** validates the form and stages UCI changes for the current LuCI session. Review or discard staged changes from LuCI's changes indicator. **Reset** restores the current form to its loaded values.
+- **Save & Apply** uses LuCI's standard apply flow for the session's pending changes, including changes from other pages. PortWeaver starts or stops according to **Enable PortWeaver**, or reloads in place if it is already running. LuCI's confirmation reports the UCI apply result; check PortWeaver's runtime status and logs for daemon-side errors.
+- Under **Global Settings**, **Reload Committed Configuration** requests a tracked reload from the running daemon. **Restart Service** runs a full restart using the committed configuration. Neither action applies pending LuCI changes.
+
+Install both the updated LuCI app and the updated `portweaver` or `portweaver-lite` package to get the new apply behavior.
+
 ## Development
 
 This package is managed from the project root directory.
