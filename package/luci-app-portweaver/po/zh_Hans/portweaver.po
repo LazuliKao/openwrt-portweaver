@@ -1365,3 +1365,15 @@ msgstr "未知模式"
 
 msgid "Unknown state"
 msgstr "未知状态"
+
+msgid "Enable Transport TLS"
+msgstr "启用传输 TLS"
+
+msgid "Use TLS for the connection to the FRP server (transport.tls.enable)"
+msgstr "连接到 FRP 服务端时使用传输层 TLS (transport.tls.enable)"
+
+msgid "Require Client TLS"
+msgstr "要求客户端使用 TLS"
+
+msgid "Only accept TLS-encrypted connections from FRP clients (transport.tls.force)"
+msgstr "仅接受使用 TLS 加密的 FRP 客户端连接 (transport.tls.force)"

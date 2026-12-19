@@ -8,6 +8,7 @@ export interface FrpsNode {
   max_pool_count?: number;
   max_ports_per_client?: number;
   tcp_mux?: boolean;
+  tls_force?: boolean;
   udp_mux?: boolean;
   kcp_mux?: boolean;
   dashboard_addr?: string;

@@ -200,6 +200,17 @@ export default function (
   }
 
   {
+    const o = ss.option(form.Flag, "tls_force", _("Require Client TLS"));
+    o.modalonly = true;
+    o.rmempty = false;
+    o.default = "0";
+    o.description = _(
+      "Only accept TLS-encrypted connections from FRP clients (transport.tls.force)",
+    );
+    o.depends("config_mode", "builtin");
+  }
+
+  {
     const o = ss.option(form.Value, "max_pool_count", _("Max Pool Count"));
     o.modalonly = true;
     o.rmempty = true;

@@ -196,6 +196,19 @@ export default function (
   oUseCompression.rmempty = false;
   oUseCompression.default = "1";
 
+  const oTlsEnable = ss.option(
+    form.Flag,
+    "tls_enable",
+    _("Enable Transport TLS"),
+  );
+  oTlsEnable.modalonly = true;
+  oTlsEnable.rmempty = false;
+  oTlsEnable.default = "1";
+  oTlsEnable.description = _(
+    "Use TLS for the connection to the FRP server (transport.tls.enable)",
+  );
+  oTlsEnable.depends("config_mode", "builtin");
+
   const oActions = ss.option(form.DummyValue, "actions", _("Actions"));
   oActions.modalonly = false;
   oActions.textvalue = (section_id: string) => {
