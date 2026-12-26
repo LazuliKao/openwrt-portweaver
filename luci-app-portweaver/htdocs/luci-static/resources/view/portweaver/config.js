@@ -227,12 +227,12 @@ function translateStatus(t) {
 
 ;// CONCATENATED MODULE: ./utils/reload-result.ts
 async function observeReload(e, t) {
-    let n, a = arguments.length > 2 && void 0 !== arguments[2] ? arguments[2] : 15000, r = arguments.length > 3 && void 0 !== arguments[3] ? arguments[3] : 350, i = !1, o = new Promise((e)=>{
+    let n, r = arguments.length > 2 && void 0 !== arguments[2] ? arguments[2] : 15000, a = arguments.length > 3 && void 0 !== arguments[3] ? arguments[3] : 350, o = !1, i = new Promise((e)=>{
         n = setTimeout(()=>{
-            i = !0, e({
+            o = !0, e({
                 status: "timeout"
             });
-        }, a);
+        }, r);
     });
     async function u() {
         let n = await e();
@@ -245,7 +245,7 @@ async function observeReload(e, t) {
         if ("string" != typeof n.operation_id || !n.operation_id) return {
             status: "unknown"
         };
-        for(; !i;){
+        for(; !o;){
             let e = await t(n.operation_id);
             switch(null == e ? void 0 : e.status){
                 case "applied":
@@ -260,7 +260,7 @@ async function observeReload(e, t) {
                         status: "unknown"
                     };
             }
-            i || await new Promise((e)=>setTimeout(e, r));
+            o || await new Promise((e)=>setTimeout(e, a));
         }
         return {
             status: "timeout"
@@ -269,14 +269,14 @@ async function observeReload(e, t) {
     try {
         return await Promise.race([
             u(),
-            o
+            i
         ]);
     } catch (e) {
         return {
             status: "unknown"
         };
     } finally{
-        i = !0, clearTimeout(n);
+        o = !0, clearTimeout(n);
     }
 }
 function reload_result_e(e) {
@@ -287,37 +287,42 @@ function reloadNotice(t) {
         case "applied":
             return {
                 level: "info",
-                text: _("Configuration saved and applied (generation %s).").format(reload_result_e(t.generation))
+                text: _("Configuration reloaded (generation %s).").format(reload_result_e(t.generation))
             };
         case "degraded":
             return {
                 level: "warning",
-                text: _("Configuration saved and partially applied. Failed projects: %s; failed components: %s.").format(reload_result_e(t.failed_projects), reload_result_e(t.failed_components))
+                text: _("Configuration partially applied. Failed projects: %s; failed components: %s.").format(reload_result_e(t.failed_projects), reload_result_e(t.failed_components))
             };
         case "rejected":
             return {
                 level: "error",
-                text: _("Configuration saved but rejected (%s). The previous configuration remains active.").format(t.reason || _("Unknown"))
+                text: _("Reload rejected (%s). The previous configuration remains active.").format(t.reason || _("Unknown"))
             };
         case "queued":
             return {
                 level: "info",
-                text: _("Configuration saved. Reload queued; completion is not confirmed.")
+                text: _("Reload queued; completion is not confirmed.")
             };
         case "timeout":
             return {
                 level: "warning",
-                text: _("Configuration saved. Timed out waiting for the reload result.")
+                text: _("Timed out waiting for the reload result.")
             };
         case "queue_full":
             return {
                 level: "warning",
-                text: _("Configuration saved. The reload queue is full; try again later.")
+                text: _("The reload queue is full; try again later.")
+            };
+        case "unacknowledged":
+            return {
+                level: "error",
+                text: _("Reload was not acknowledged")
             };
         default:
             return {
                 level: "warning",
-                text: _("Configuration saved. The reload result could not be confirmed.")
+                text: _("The reload result could not be confirmed.")
             };
     }
 }
@@ -388,13 +393,13 @@ function createRpcClient(r) {
         params: [
             "id"
         ]
-    }), i = r.declare({
+    }), h = r.declare({
         object: "portweaver",
         method: "get_frpc_proxy_stats",
         params: [
             "id"
         ]
-    }), h = r.declare({
+    }), i = r.declare({
         object: "portweaver",
         method: "get_ddns_status"
     }), j = r.declare({
@@ -461,7 +466,7 @@ function createRpcClient(r) {
             "kind",
             "path"
         ]
-    }), q = r.declare({
+    }), W = r.declare({
         object: "portweaver",
         method: "validate_frp_config",
         params: [
@@ -469,7 +474,7 @@ function createRpcClient(r) {
             "format",
             "content"
         ]
-    }), z = r.declare({
+    }), q = r.declare({
         object: "portweaver",
         method: "write_frp_config",
         params: [
@@ -479,28 +484,21 @@ function createRpcClient(r) {
             "content",
             "reload"
         ]
-    }), A = r.declare({
+    }), z = r.declare({
         object: "portweaver",
         method: "restart_project",
         reject: !0,
         params: [
             "id"
         ]
-    }), B = r.declare({
-        object: "portweaver",
-        method: "wol_wake",
-        params: [
-            "project",
-            "target"
-        ]
     });
     return {
         listProjects: m,
         setEnabled: s,
         getFrpcInfo: _,
-        getFrpcProxyStats: i,
+        getFrpcProxyStats: h,
         clearFrpcLogs: n,
-        getDdnsStatus: h,
+        getDdnsStatus: i,
         getDdnsInfo: j,
         clearDdnsLogs: w,
         getFrpsInfo: b,
@@ -518,24 +516,23 @@ function createRpcClient(r) {
         getNftablesRules: x,
         reloadConfig: R,
         readFrpConfig: S,
-        validateFrpConfig: q,
-        writeFrpConfig: z,
-        restartProject: A,
-        wolWake: B,
+        validateFrpConfig: W,
+        writeFrpConfig: q,
+        restartProject: z,
+        wolWake: r.declare({
+            object: "portweaver",
+            method: "wol_wake",
+            params: [
+                "project",
+                "target"
+            ]
+        }),
         wolStatus: r.declare({
             object: "portweaver",
             method: "wol_status",
             params: [
                 "project",
                 "target"
-            ]
-        }),
-        uciCommit: r.declare({
-            object: "uci",
-            method: "commit",
-            reject: !0,
-            params: [
-                "config"
             ]
         })
     };
@@ -2997,6 +2994,20 @@ class ProxyStatsViewer {
     }
 }
 
+;// CONCATENATED MODULE: ./utils/feature.ts
+let feature_e = null;
+function setVersionInfo(n) {
+    feature_e = n;
+}
+function isFeatureEnabled(n) {
+    if (!feature_e) return !0;
+    let t = feature_e[n];
+    return "boolean" != typeof t || t;
+}
+function isOptionalFeatureEnabled(n) {
+    return !!feature_e && !0 === feature_e[n];
+}
+
 ;// CONCATENATED MODULE: ./modules/frpc.tsx
 
 
@@ -3004,7 +3015,8 @@ class ProxyStatsViewer {
 
 
 
-let frpc_i = L.form;
+
+let frpc_d = L.form;
 function frpc_s() {
     let { isDark: e } = getThemeColors(), t = e ? "#BDBDBD" : "#9E9E9E";
     return {
@@ -3015,38 +3027,235 @@ function frpc_s() {
         unavailable: t
     };
 }
-let frpc_d = {
+let frpc_p = {
     connected: _("Connected"),
     connecting: _("Connecting"),
     error: _("Error"),
     stopped: _("Stopped"),
     unavailable: _("Unavailable")
-}, frpc_c = {}, frpc_p = {}, frpc_u = {};
-/* export default */ function frpc(r, m, y) {
-    let f = m.taboption(y, frpc_i.SectionValue, "_frpc_nodes", frpc_i.GridSection, "frpc_node").subsection;
+}, frpc_c = {}, frpc_u = {}, frpc_m = {};
+/* export default */ function frpc(i, y, b) {
+    let f = y.taboption(b, frpc_d.SectionValue, "_frpc_nodes", frpc_d.GridSection, "frpc_node").subsection;
     f.anonymous = !0, f.addremove = !0, f.sortable = !0, f.cloneable = !0, addFrpNodeConfigSource(f, "frpc"), f.sectiontitle = (e)=>L.uci.get("portweaver", e, "name") || e || _("Unnamed node");
-    let b = f.option(frpc_i.Flag, "enabled", _("Enable"));
-    b.modalonly = !0, b.default = "1", b.rmempty = !1;
-    let g = f.option(frpc_i.Value, "name", _("Node Name"));
-    g.modalonly = !0, g.rmempty = !1, g.datatype = "string", g.placeholder = "node1", g.validate = (e, t)=>{
+    let g = f.option(frpc_d.Flag, "enabled", _("Enable"));
+    g.modalonly = !0, g.default = "1", g.rmempty = !1;
+    let h = f.option(frpc_d.Value, "name", _("Node Name"));
+    h.modalonly = !0, h.rmempty = !1, h.datatype = "string", h.placeholder = "node1", h.validate = (e, t)=>{
         let o = String(t || "");
         if (!o || "" === o.trim()) return _("Node name is required");
         if (!/^[a-zA-Z0-9_-]+$/.test(o.trim())) return _("Node name must contain only alphanumeric characters, underscore, or hyphen");
-        let n = L.uci.sections("portweaver", "frpc_node"), a = o.trim();
-        for (let t of n){
+        let a = L.uci.sections("portweaver", "frpc_node"), n = o.trim();
+        for (let t of a){
             if (t[".name"] === e) continue;
             let o = t.name;
-            if (o && o.trim() === a) return _("Node name already exists. Please choose a different name.");
+            if (o && o.trim() === n) return _("Node name already exists. Please choose a different name.");
         }
         return !0;
     };
-    let v = f.option(frpc_i.Flag, "enabled", _("Enabled"));
+    let v = f.option(frpc_d.Flag, "enabled", _("Enabled"));
     v.modalonly = !1, v.default = "1", v.editable = !0;
-    let h = f.option(frpc_i.DummyValue, "status", _("Status"));
-    h.modalonly = !1, h.textvalue = (o)=>{
-        let n = frpc_c[o] || {
+    let w = f.option(frpc_d.DummyValue, "status", _("Status"));
+    w.modalonly = !1, w.textvalue = (o)=>{
+        let a = frpc_c[o] || {
             status: "unavailable"
-        }, a = frpc_s(), l = a[n.status] || a.unavailable, r = {
+        }, n = frpc_s(), r = n[a.status] || n.unavailable, l = {
+            connected: _("Connected"),
+            connecting: _("Connecting"),
+            error: _("Error"),
+            stopped: _("Stopped"),
+            unavailable: _("Unavailable")
+        }[a.status] || a.status, i = jsxs("span", {
+            style: "display:flex; align-items:center;",
+            children: [
+                jsx("span", {
+                    style: "display:inline-block; width:12px; height:12px; border-radius:50%; background-color:".concat(r, "; margin-right:8px;")
+                }),
+                jsx("span", {
+                    children: l
+                })
+            ]
+        });
+        return frpc_u[o] = i, i;
+    };
+    let x = f.option(frpc_d.Value, "server", _("FRP Server Address"));
+    x.modalonly = !0, x.rmempty = !1, x.datatype = "host", x.placeholder = "1.2.3.4", x.depends("config_mode", "builtin"), x.validate = (e, t)=>{
+        let o = String(t || "");
+        return !!o && "" !== o.trim() || _("Server address is required");
+    };
+    let F = f.option(frpc_d.Value, "port", _("FRP Server Port"));
+    F.modalonly = !0, F.rmempty = !1, F.datatype = "port", F.placeholder = "7000", F.depends("config_mode", "builtin"), F.validate = (e, t)=>{
+        let o = String(t || "");
+        if (!o || "" === o.trim()) return _("Server port is required");
+        let a = parseInt(o, 10);
+        return !Number.isNaN(a) && !(a < 1) && !(a > 65535) || _("Port must be between 1 and 65535");
+    };
+    let S = f.option(frpc_d.Value, "token", _("Authentication Token"));
+    S.modalonly = !0, S.password = !0, S.rmempty = !0, S.placeholder = "optional token for authentication", S.depends("config_mode", "builtin");
+    let k = f.option(frpc_d.ListValue, "log_level", _("Log Level"));
+    k.modalonly = !0, k.rmempty = !0, k.default = "info", k.value("trace", "Trace"), k.value("debug", "Debug"), k.value("info", "Info"), k.value("warn", "Warning"), k.value("error", "Error"), k.depends("config_mode", "builtin");
+    let N = f.option(frpc_d.Flag, "use_encryption", _("Enable Encryption"));
+    N.modalonly = !0, N.rmempty = !1, N.default = "1";
+    let P = f.option(frpc_d.Flag, "use_compression", _("Enable Compression"));
+    P.modalonly = !0, P.rmempty = !1, P.default = "1";
+    let V = f.option(frpc_d.Flag, "tls_enable", _("Enable Transport TLS"));
+    if (V.modalonly = !0, V.rmempty = !1, V.default = "1", V.description = _("Use TLS for the connection to the FRP server (transport.tls.enable)"), V.depends("config_mode", "builtin"), isOptionalFeatureEnabled("frpc_dashboard_mode")) {
+        let e = f.option(frpc_d.Value, "dashboard_addr", _("Dashboard Address"));
+        e.modalonly = !0, e.rmempty = !0, e.datatype = "host", e.placeholder = "127.0.0.1", e.default = "127.0.0.1", e.depends("config_mode", "builtin");
+        let t = f.option(frpc_d.Value, "dashboard_port", _("Dashboard Port"));
+        t.modalonly = !0, t.rmempty = !0, t.datatype = "port", t.validate = (e, t)=>{
+            let o = String(t || "");
+            if (!o || "" === o.trim()) return !0;
+            let a = parseInt(o, 10);
+            return !Number.isNaN(a) && !(a < 1) && !(a > 65535) || _("Port must be between 1 and 65535");
+        }, t.depends("config_mode", "builtin");
+        let o = f.option(frpc_d.Value, "dashboard_user", _("Dashboard User"));
+        o.modalonly = !0, o.rmempty = !0, o.placeholder = "admin", o.depends({
+            config_mode: "builtin",
+            dashboard_port: /\S+/
+        });
+        let a = f.option(frpc_d.Value, "dashboard_pwd", _("Dashboard Password"));
+        a.modalonly = !0, a.password = !0, a.rmempty = !0, a.placeholder = "admin", a.depends({
+            config_mode: "builtin",
+            dashboard_port: /\S+/
+        });
+    }
+    let C = f.option(frpc_d.DummyValue, "actions", _("Actions"));
+    C.modalonly = !1, C.textvalue = (t)=>{
+        var a;
+        let n = jsx("button", {
+            type: "button",
+            class: "cbi-button cbi-button-action",
+            onclick: ()=>{
+                let e = L.uci.get("portweaver", t, "name");
+                new LogViewerDialog({
+                    name: e,
+                    title: _("FRP Logs - %s").format(e),
+                    fetcher: async ()=>await rpcClient.getFrpcInfo(e),
+                    clearer: async ()=>await rpcClient.clearFrpcLogs(e)
+                }).open();
+            },
+            disabled: "stopped" === ((null == (a = frpc_c[t]) ? void 0 : a.status) || "stopped"),
+            children: _("View Logs")
+        });
+        return frpc_m[t] = n, n;
+    };
+    let D = f.option(frpc_d.DummyValue, "proxy_stats", _("Proxy Stats"));
+    async function E() {
+        try {
+            let e = (await L.uci.sections("portweaver", "frpc_node")).map((e)=>({
+                    key: e[".name"],
+                    name: e.name
+                })).map((e)=>{
+                let t = e.name;
+                return rpcClient.getFrpcInfo(t).then((t)=>{
+                    var o, a;
+                    let n = null == (a = frpc_c[e.key]) ? void 0 : a.status, r = null != (o = t.status) ? o : "unavailable", l = [
+                        "connected",
+                        "connecting",
+                        "error",
+                        "stopped",
+                        "unavailable"
+                    ].includes(r) ? r : "unavailable";
+                    if (frpc_c[e.key] = {
+                        status: l,
+                        last_error: t.last_error || ""
+                    }, n !== l) {
+                        let t = frpc_u[e.key];
+                        if (t && t.childNodes.length >= 2) {
+                            let e = t.childNodes[0], o = t.childNodes[1], a = frpc_s(), n = a[l] || a.unavailable;
+                            e.style.backgroundColor = n, o.textContent = frpc_p[l] || l;
+                        }
+                        let o = frpc_m[e.key];
+                        o && (o.disabled = "stopped" === l);
+                    }
+                }).catch(()=>{
+                    frpc_c[e.key] = {
+                        status: "error",
+                        last_error: "Failed to fetch status"
+                    };
+                    let t = frpc_u[e.key];
+                    if (t && t.childNodes.length >= 2) {
+                        let e = t.childNodes[0], o = t.childNodes[1];
+                        e.style.backgroundColor = "#F44336", o.textContent = _("Error");
+                    }
+                    let o = frpc_m[e.key];
+                    o && (o.disabled = !0);
+                });
+            });
+            await Promise.all(e);
+        } catch (e) {
+            console.error("Polling for FRP status failed:", e);
+        }
+    }
+    D.modalonly = !1, D.textvalue = (t)=>{
+        let o = L.uci.get("portweaver", t, "name"), a = jsx("div", {
+            style: "display: flex; gap: 8px; flex-wrap: wrap;"
+        }), r = new ProxyStatsViewer({
+            clientId: o,
+            rpcClient: rpcClient
+        }).render();
+        return r.style.cssText = "flex: 1; min-width: 300px; ".concat(r.style.cssText), a.appendChild(r), a;
+    }, E(), L.Poll.add(E, 5);
+}
+
+;// CONCATENATED MODULE: ./modules/frps.tsx
+
+
+
+
+
+
+let frps_i = L.form;
+function frps_d() {
+    let { isDark: e } = getThemeColors(), t = "#4CAF50", o = e ? "#BDBDBD" : "#9E9E9E";
+    return {
+        running: t,
+        connected: t,
+        connecting: e ? "#FFD700" : "#FFC107",
+        error: e ? "#FF5252" : "#F44336",
+        stopped: o,
+        unavailable: o
+    };
+}
+let frps_s = {
+    running: _("Running"),
+    connected: _("Connected"),
+    connecting: _("Connecting"),
+    error: _("Error"),
+    stopped: _("Stopped"),
+    unavailable: _("Unavailable")
+}, frps_p = {}, frps_u = {}, frps_c = {};
+/* export default */ function frps(r, m, f) {
+    let b = m.taboption(f, frps_i.SectionValue, "_frps_nodes", frps_i.GridSection, "frps_node").subsection;
+    b.anonymous = !0, b.addremove = !0, b.sortable = !0, b.cloneable = !0, addFrpNodeConfigSource(b, "frps"), b.sectiontitle = (e)=>L.uci.get("portweaver", e, "name") || e || _("Unnamed FRPS node");
+    {
+        let e = b.option(frps_i.Flag, "enabled", _("Enable"));
+        e.modalonly = !0, e.default = "1", e.rmempty = !1;
+    }
+    {
+        let e = b.option(frps_i.Value, "name", _("Node Name"));
+        e.modalonly = !0, e.rmempty = !1, e.datatype = "string", e.placeholder = "frps_node1", e.validate = (e, t)=>{
+            let o = String(t || "");
+            if (!o || "" === o.trim()) return _("Node name is required");
+            if (!/^[a-zA-Z0-9_-]+$/.test(o.trim())) return _("Node name must contain only alphanumeric characters, underscore, or hyphen");
+            let n = L.uci.sections("portweaver", "frps_node"), a = o.trim();
+            for (let t of n){
+                if (t[".name"] === e) continue;
+                let o = t.name;
+                if (o && o.trim() === a) return _("Node name already exists. Please choose a different name.");
+            }
+            return !0;
+        };
+    }
+    {
+        let e = b.option(frps_i.Flag, "enabled", _("Enabled"));
+        e.modalonly = !1, e.default = "1", e.editable = !0;
+    }
+    b.option(frps_i.DummyValue, "status", _("Status")).textvalue = (o)=>{
+        let n = frps_p[o] || {
+            status: "unavailable"
+        }, a = frps_d(), l = a[n.status] || a.unavailable, r = {
+            running: _("Running"),
             connected: _("Connected"),
             connecting: _("Connecting"),
             error: _("Error"),
@@ -3063,184 +3272,10 @@ let frpc_d = {
                 })
             ]
         });
-        return frpc_p[o] = i, i;
-    };
-    let x = f.option(frpc_i.Value, "server", _("FRP Server Address"));
-    x.modalonly = !0, x.rmempty = !1, x.datatype = "host", x.placeholder = "1.2.3.4", x.depends("config_mode", "builtin"), x.validate = (e, t)=>{
-        let o = String(t || "");
-        return !!o && "" !== o.trim() || _("Server address is required");
-    };
-    let F = f.option(frpc_i.Value, "port", _("FRP Server Port"));
-    F.modalonly = !0, F.rmempty = !1, F.datatype = "port", F.placeholder = "7000", F.depends("config_mode", "builtin"), F.validate = (e, t)=>{
-        let o = String(t || "");
-        if (!o || "" === o.trim()) return _("Server port is required");
-        let n = parseInt(o, 10);
-        return !Number.isNaN(n) && !(n < 1) && !(n > 65535) || _("Port must be between 1 and 65535");
-    };
-    let w = f.option(frpc_i.Value, "token", _("Authentication Token"));
-    w.modalonly = !0, w.password = !0, w.rmempty = !0, w.placeholder = "optional token for authentication", w.depends("config_mode", "builtin");
-    let k = f.option(frpc_i.ListValue, "log_level", _("Log Level"));
-    k.modalonly = !0, k.rmempty = !0, k.default = "info", k.value("trace", "Trace"), k.value("debug", "Debug"), k.value("info", "Info"), k.value("warn", "Warning"), k.value("error", "Error"), k.depends("config_mode", "builtin");
-    let S = f.option(frpc_i.Flag, "use_encryption", _("Enable Encryption"));
-    S.modalonly = !0, S.rmempty = !1, S.default = "1";
-    let C = f.option(frpc_i.Flag, "use_compression", _("Enable Compression"));
-    C.modalonly = !0, C.rmempty = !1, C.default = "1";
-    let N = f.option(frpc_i.DummyValue, "actions", _("Actions"));
-    N.modalonly = !1, N.textvalue = (t)=>{
-        var n;
-        let a = jsx("button", {
-            type: "button",
-            class: "cbi-button cbi-button-action",
-            onclick: ()=>{
-                let e = L.uci.get("portweaver", t, "name");
-                new LogViewerDialog({
-                    name: e,
-                    title: _("FRP Logs - %s").format(e),
-                    fetcher: async ()=>await rpcClient.getFrpcInfo(e),
-                    clearer: async ()=>await rpcClient.clearFrpcLogs(e)
-                }).open();
-            },
-            disabled: "stopped" === ((null == (n = frpc_c[t]) ? void 0 : n.status) || "stopped"),
-            children: _("View Logs")
-        });
-        return frpc_u[t] = a, a;
-    };
-    let E = f.option(frpc_i.DummyValue, "proxy_stats", _("Proxy Stats"));
-    async function P() {
-        try {
-            let e = (await L.uci.sections("portweaver", "frpc_node")).map((e)=>({
-                    key: e[".name"],
-                    name: e.name
-                })).map((e)=>{
-                let t = e.name;
-                return rpcClient.getFrpcInfo(t).then((t)=>{
-                    var o, n;
-                    let a = null == (n = frpc_c[e.key]) ? void 0 : n.status, l = null != (o = t.status) ? o : "unavailable", r = [
-                        "connected",
-                        "connecting",
-                        "error",
-                        "stopped",
-                        "unavailable"
-                    ].includes(l) ? l : "unavailable";
-                    if (frpc_c[e.key] = {
-                        status: r,
-                        last_error: t.last_error || ""
-                    }, a !== r) {
-                        let t = frpc_p[e.key];
-                        if (t && t.childNodes.length >= 2) {
-                            let e = t.childNodes[0], o = t.childNodes[1], n = frpc_s(), a = n[r] || n.unavailable;
-                            e.style.backgroundColor = a, o.textContent = frpc_d[r] || r;
-                        }
-                        let o = frpc_u[e.key];
-                        o && (o.disabled = "stopped" === r);
-                    }
-                }).catch(()=>{
-                    frpc_c[e.key] = {
-                        status: "error",
-                        last_error: "Failed to fetch status"
-                    };
-                    let t = frpc_p[e.key];
-                    if (t && t.childNodes.length >= 2) {
-                        let e = t.childNodes[0], o = t.childNodes[1];
-                        e.style.backgroundColor = "#F44336", o.textContent = _("Error");
-                    }
-                    let o = frpc_u[e.key];
-                    o && (o.disabled = !0);
-                });
-            });
-            await Promise.all(e);
-        } catch (e) {
-            console.error("Polling for FRP status failed:", e);
-        }
-    }
-    E.modalonly = !1, E.textvalue = (t)=>{
-        let o = L.uci.get("portweaver", t, "name"), n = jsx("div", {
-            style: "display: flex; gap: 8px; flex-wrap: wrap;"
-        }), r = new ProxyStatsViewer({
-            clientId: o,
-            rpcClient: rpcClient
-        }).render();
-        return r.style.cssText = "flex: 1; min-width: 300px; ".concat(r.style.cssText), n.appendChild(r), n;
-    }, P(), L.Poll.add(P, 5);
-}
-
-;// CONCATENATED MODULE: ./modules/frps.tsx
-
-
-
-
-
-let frps_r = L.form;
-function frps_i() {
-    let { isDark: e } = getThemeColors(), t = "#4CAF50", o = e ? "#BDBDBD" : "#9E9E9E";
-    return {
-        running: t,
-        connected: t,
-        connecting: e ? "#FFD700" : "#FFC107",
-        error: e ? "#FF5252" : "#F44336",
-        stopped: o,
-        unavailable: o
-    };
-}
-let frps_d = {
-    running: _("Running"),
-    connected: _("Connected"),
-    connecting: _("Connecting"),
-    error: _("Error"),
-    stopped: _("Stopped"),
-    unavailable: _("Unavailable")
-}, frps_s = {}, frps_p = {}, frps_u = {};
-/* export default */ function frps(l, c, m) {
-    let b = c.taboption(m, frps_r.SectionValue, "_frps_nodes", frps_r.GridSection, "frps_node").subsection;
-    b.anonymous = !0, b.addremove = !0, b.sortable = !0, b.cloneable = !0, addFrpNodeConfigSource(b, "frps"), b.sectiontitle = (e)=>L.uci.get("portweaver", e, "name") || e || _("Unnamed FRPS node");
-    {
-        let e = b.option(frps_r.Flag, "enabled", _("Enable"));
-        e.modalonly = !0, e.default = "1", e.rmempty = !1;
-    }
-    {
-        let e = b.option(frps_r.Value, "name", _("Node Name"));
-        e.modalonly = !0, e.rmempty = !1, e.datatype = "string", e.placeholder = "frps_node1", e.validate = (e, t)=>{
-            let o = String(t || "");
-            if (!o || "" === o.trim()) return _("Node name is required");
-            if (!/^[a-zA-Z0-9_-]+$/.test(o.trim())) return _("Node name must contain only alphanumeric characters, underscore, or hyphen");
-            let n = L.uci.sections("portweaver", "frps_node"), a = o.trim();
-            for (let t of n){
-                if (t[".name"] === e) continue;
-                let o = t.name;
-                if (o && o.trim() === a) return _("Node name already exists. Please choose a different name.");
-            }
-            return !0;
-        };
-    }
-    {
-        let e = b.option(frps_r.Flag, "enabled", _("Enabled"));
-        e.modalonly = !1, e.default = "1", e.editable = !0;
-    }
-    b.option(frps_r.DummyValue, "status", _("Status")).textvalue = (o)=>{
-        let n = frps_s[o] || {
-            status: "unavailable"
-        }, a = frps_i(), l = a[n.status] || a.unavailable, r = {
-            running: _("Running"),
-            connected: _("Connected"),
-            connecting: _("Connecting"),
-            error: _("Error"),
-            stopped: _("Stopped"),
-            unavailable: _("Unavailable")
-        }[n.status] || n.status, d = jsxs("span", {
-            style: "display:flex; align-items:center;",
-            children: [
-                jsx("span", {
-                    style: "display:inline-block; width:12px; height:12px; border-radius:50%; background-color:".concat(l, "; margin-right:8px;")
-                }),
-                jsx("span", {
-                    children: r
-                })
-            ]
-        });
-        return frps_p[o] = d, d;
+        return frps_u[o] = i, i;
     };
     {
-        let e = b.option(frps_r.Value, "bind_port", _("Bind Port"));
+        let e = b.option(frps_i.Value, "bind_port", _("Bind Port"));
         e.modalonly = !0, e.rmempty = !1, e.datatype = "port", e.placeholder = "7000", e.depends("config_mode", "builtin"), e.validate = (e, t)=>{
             let o = String(t || "");
             if (!o || "" === o.trim()) return _("Bind port is required");
@@ -3249,65 +3284,71 @@ let frps_d = {
         };
     }
     {
-        let e = b.option(frps_r.Value, "bind_addr", _("Bind Address"));
+        let e = b.option(frps_i.Value, "bind_addr", _("Bind Address"));
         e.modalonly = !0, e.rmempty = !0, e.datatype = "host", e.placeholder = "0.0.0.0", e.default = "0.0.0.0", e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_r.Value, "auth_token", _("Authentication Token"));
+        let e = b.option(frps_i.Value, "auth_token", _("Authentication Token"));
         e.modalonly = !0, e.password = !0, e.rmempty = !0, e.placeholder = "optional token for authentication", e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_r.Value, "allow_ports", _("Allow Ports"));
+        let e = b.option(frps_i.Value, "allow_ports", _("Allow Ports"));
         e.modalonly = !0, e.rmempty = !0, e.placeholder = "10000-20000 or 8080,8081,8082", e.description = _("Port range or list of ports that clients can use. e.g., '10000-20000' or '8080,8081,8082'"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_r.Flag, "tcp_mux", _("TCP Mux"));
+        let e = b.option(frps_i.Flag, "tcp_mux", _("TCP Mux"));
         e.modalonly = !0, e.rmempty = !0, e.default = "1", e.description = _("Enable TCP multiplexing for better performance"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_r.Value, "max_pool_count", _("Max Pool Count"));
+        let e = b.option(frps_i.Flag, "tls_force", _("Require Client TLS"));
+        e.modalonly = !0, e.rmempty = !1, e.default = "0", e.description = _("Only accept TLS-encrypted connections from FRP clients (transport.tls.force)"), e.depends("config_mode", "builtin");
+    }
+    {
+        let e = b.option(frps_i.Value, "max_pool_count", _("Max Pool Count"));
         e.modalonly = !0, e.rmempty = !0, e.datatype = "uinteger", e.placeholder = "5", e.description = _("Maximum connection pool size per proxy"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_r.Value, "max_ports_per_client", _("Max Ports Per Client"));
+        let e = b.option(frps_i.Value, "max_ports_per_client", _("Max Ports Per Client"));
         e.modalonly = !0, e.rmempty = !0, e.datatype = "uinteger", e.placeholder = "0", e.description = _("Maximum number of ports per client (0 = unlimited)"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_r.ListValue, "log_level", _("Log Level"));
+        let e = b.option(frps_i.ListValue, "log_level", _("Log Level"));
         e.modalonly = !0, e.rmempty = !0, e.default = "info", e.value("trace", "Trace"), e.value("debug", "Debug"), e.value("info", "Info"), e.value("warn", "Warning"), e.value("error", "Error"), e.depends("config_mode", "builtin");
     }
-    {
-        let e = b.option(frps_r.Value, "dashboard_addr", _("Dashboard Address"));
-        e.modalonly = !0, e.rmempty = !0, e.datatype = "host", e.placeholder = "0.0.0.0", e.default = "0.0.0.0", e.depends("config_mode", "builtin");
+    if (isOptionalFeatureEnabled("frps_dashboard_mode")) {
+        {
+            let e = b.option(frps_i.Value, "dashboard_addr", _("Dashboard Address"));
+            e.modalonly = !0, e.rmempty = !0, e.datatype = "host", e.placeholder = "0.0.0.0", e.default = "0.0.0.0", e.depends("config_mode", "builtin");
+        }
+        {
+            let e = b.option(frps_i.Value, "dashboard_port", _("Dashboard Port"));
+            e.modalonly = !0, e.rmempty = !0, e.datatype = "port", e.validate = (e, t)=>{
+                let o = String(t || "");
+                if (!o || "" === o.trim()) return !0;
+                let n = parseInt(o, 10);
+                return !Number.isNaN(n) && !(n < 1) && !(n > 65535) || _("Port must be between 1 and 65535");
+            }, e.depends("config_mode", "builtin");
+        }
+        {
+            let e = b.option(frps_i.Value, "dashboard_user", _("Dashboard User"));
+            e.modalonly = !0, e.rmempty = !0, e.placeholder = "admin", e.depends({
+                config_mode: "builtin",
+                dashboard_port: /\S+/
+            });
+        }
+        {
+            let e = b.option(frps_i.Value, "dashboard_pwd", _("Dashboard Password"));
+            e.modalonly = !0, e.password = !0, e.rmempty = !0, e.placeholder = "admin", e.depends({
+                config_mode: "builtin",
+                dashboard_port: /\S+/
+            });
+        }
     }
     {
-        let e = b.option(frps_r.Value, "dashboard_port", _("Dashboard Port"));
-        e.modalonly = !0, e.rmempty = !0, e.datatype = "port", e.validate = (e, t)=>{
-            let o = String(t || "");
-            if (!o || "" === o.trim()) return !0;
-            let n = parseInt(o, 10);
-            return !Number.isNaN(n) && !(n < 1) && !(n > 65535) || _("Port must be between 1 and 65535");
-        }, e.depends("config_mode", "builtin");
-    }
-    {
-        let e = b.option(frps_r.Value, "dashboard_user", _("Dashboard User"));
-        e.modalonly = !0, e.rmempty = !0, e.placeholder = "admin", e.depends({
-            config_mode: "builtin",
-            dashboard_port: /\S+/
-        });
-    }
-    {
-        let e = b.option(frps_r.Value, "dashboard_pwd", _("Dashboard Password"));
-        e.modalonly = !0, e.password = !0, e.rmempty = !0, e.placeholder = "admin", e.depends({
-            config_mode: "builtin",
-            dashboard_port: /\S+/
-        });
-    }
-    {
-        let t = b.option(frps_r.DummyValue, "actions", _("Actions"));
+        let t = b.option(frps_i.DummyValue, "actions", _("Actions"));
         t.modalonly = !1, t.textvalue = (t)=>{
             var n;
-            let l = jsx("button", {
+            let a = jsx("button", {
                 type: "button",
                 class: "cbi-button cbi-button-action",
                 onclick: ()=>{
@@ -3319,13 +3360,13 @@ let frps_d = {
                         clearer: async ()=>await rpcClient.clearFrpsLogs(e)
                     }).open();
                 },
-                disabled: "stopped" === ((null == (n = frps_s[t]) ? void 0 : n.status) || "stopped"),
+                disabled: "stopped" === ((null == (n = frps_p[t]) ? void 0 : n.status) || "stopped"),
                 children: _("View Logs")
             });
-            return frps_u[t] = l, l;
+            return frps_c[t] = a, a;
         };
     }
-    async function f() {
+    async function y() {
         try {
             let e = (await L.uci.sections("portweaver", "frps_node")).map((e)=>({
                     key: e[".name"],
@@ -3334,7 +3375,7 @@ let frps_d = {
                 let t = e.name;
                 return rpcClient.getFrpsInfo(t).then((t)=>{
                     var o, n;
-                    let a = null == (n = frps_s[e.key]) ? void 0 : n.status, l = null != (o = t.status) ? o : "unavailable", r = [
+                    let a = null == (n = frps_p[e.key]) ? void 0 : n.status, l = null != (o = t.status) ? o : "unavailable", r = [
                         "running",
                         "connected",
                         "connecting",
@@ -3342,29 +3383,29 @@ let frps_d = {
                         "stopped",
                         "unavailable"
                     ].includes(l) ? l : "unavailable";
-                    if (frps_s[e.key] = {
+                    if (frps_p[e.key] = {
                         status: r,
                         last_error: t.last_error || ""
                     }, a !== r) {
-                        let t = frps_p[e.key];
+                        let t = frps_u[e.key];
                         if (t && t.childNodes.length >= 2) {
-                            let e = t.childNodes[0], o = t.childNodes[1], n = frps_i(), a = n[r] || n.unavailable;
-                            e.style.backgroundColor = a, o.textContent = frps_d[r] || r;
+                            let e = t.childNodes[0], o = t.childNodes[1], n = frps_d(), a = n[r] || n.unavailable;
+                            e.style.backgroundColor = a, o.textContent = frps_s[r] || r;
                         }
-                        let o = frps_u[e.key];
+                        let o = frps_c[e.key];
                         o && (o.disabled = "stopped" === r);
                     }
                 }).catch(()=>{
-                    frps_s[e.key] = {
+                    frps_p[e.key] = {
                         status: "error",
                         last_error: "Failed to fetch status"
                     };
-                    let t = frps_p[e.key];
+                    let t = frps_u[e.key];
                     if (t && t.childNodes.length >= 2) {
                         let e = t.childNodes[0], o = t.childNodes[1];
                         e.style.backgroundColor = "#F44336", o.textContent = _("Error");
                     }
-                    let o = frps_u[e.key];
+                    let o = frps_c[e.key];
                     o && (o.disabled = !0);
                 });
             });
@@ -3373,7 +3414,7 @@ let frps_d = {
             console.error("Polling for FRPS status failed:", e);
         }
     }
-    f(), L.Poll.add(f, 5);
+    y(), L.Poll.add(y, 5);
 }
 
 ;// CONCATENATED MODULE: ./components/RatholeConfigSource.tsx
@@ -3639,17 +3680,6 @@ function rathole_a(e, t) {
     T.datatype = "host", T.rmempty = "client" === t;
     let S = f.option(rathole_l.Value, "client" === t ? "local_port" : "bind_port", "client" === t ? _("Explicit Target Port") : _("Public Port"));
     S.datatype = "port", S.rmempty = "client" === t;
-}
-
-;// CONCATENATED MODULE: ./utils/feature.ts
-let feature_e = null;
-function setVersionInfo(n) {
-    feature_e = n;
-}
-function isFeatureEnabled(n) {
-    if (!feature_e) return !0;
-    let t = feature_e[n];
-    return "boolean" != typeof t || t;
 }
 
 ;// CONCATENATED MODULE: ./components/ValidatedInput.tsx
@@ -4754,7 +4784,7 @@ function config_m(t) {
                         var t;
                         return null == (t = e.getUIElement(l)) ? void 0 : t.isChanged();
                     }) ? L.ui.addNotification(null, jsx("p", {
-                        children: _("Save and reload the changed WoL configuration before waking a target.")
+                        children: _("Use Save & Apply for the changed WoL configuration before waking a target.")
                     }), "warning") : rpcClient.wolWake(l).then(config_m).catch((e)=>{
                         alert(_("WoL error: ".concat(String(e))));
                     });
@@ -5046,67 +5076,82 @@ class StatusPanel {
 
 
 
-let header_r = L.form;
-function header_o(e, a) {
-    if ((null == e ? void 0 : e.id) !== a || !e.status) throw Error(_("Project command was not acknowledged"));
-    let l = e.listener_status, r = {
+
+let header_a = L.form;
+function header_l(e, r) {
+    if ((null == e ? void 0 : e.id) !== r || !e.status) throw Error(_("Project command was not acknowledged"));
+    let o = e.listener_status, i = {
         success: _("All local listeners started."),
         partial: _("Only some local listeners started. Check project status for failed ports."),
         failed: _("Local listeners failed to start. Check project status for failed ports."),
         disabled: _("Local listeners are stopped."),
         not_applicable: _("This project has no application listeners configured.")
-    }, o = l && r[l] || _("Command acknowledged; this backend did not report a listener result.");
+    }, a = o && i[o] || _("Command acknowledged; this backend did not report a listener result.");
     L.ui.addNotification(null, jsx("p", {
-        children: o
-    }), "failed" === l ? "error" : "partial" === l ? "warning" : "info");
+        children: a
+    }), "failed" === o ? "error" : "partial" === o ? "warning" : "info");
 }
-/* export default */ function header(i, n, s, d) {
+/* export default */ function header(n, s, d) {
     {
-        let t = n.taboption(d, header_r.Flag, "enabled", _("Enable PortWeaver"));
+        let t = n.taboption(d, header_a.Flag, "enabled", _("Enable PortWeaver"));
         if (t.default = "1", t.rmempty = !1, isFeatureEnabled("nftables_mode")) {
-            let t = n.taboption(d, header_r.Flag, "use_nftables", _("Use nftables"));
+            let t = n.taboption(d, header_a.Flag, "use_nftables", _("Use nftables"));
             t.default = "1", t.rmempty = !1, t.description = _("Add nft rules directly to the nftables instead of adding uci entries to the OpenWrt firewall (fw4).");
         }
     }
     {
-        let t = n.taboption(d, header_r.Value, "frp_config_root", _("External Configuration Root"));
-        t.rmempty = !1, t.default = "/etc/portweaver", t.placeholder = "/etc/portweaver", t.description = _("Trusted root for external FRP and Rathole configuration files. Save and reload after changing this path before using file editor actions."), t.validate = (t, e)=>{
-            let a = String(e || "");
-            return !!a.startsWith("/") && "/" !== a || _("Configuration root must be an absolute directory other than /.");
+        let t = n.taboption(d, header_a.Value, "frp_config_root", _("External Configuration Root"));
+        t.rmempty = !1, t.default = "/etc/portweaver", t.placeholder = "/etc/portweaver", t.description = _("Trusted root for external FRP and Rathole configuration files. Use Save & Apply after changing this path before using file editor actions."), t.validate = (t, e)=>{
+            let r = String(e || "");
+            return !!r.startsWith("/") && "/" !== r || _("Configuration root must be an absolute directory other than /.");
         };
     }
     {
-        let t = n.taboption(d, header_r.DummyValue, "_runtime_status", _("Runtime Status"));
+        let t = n.taboption(d, header_a.DummyValue, "_runtime_status", _("Runtime Status"));
         t.rawhtml = !0, t.cfgvalue = ()=>{
             let t = new StatusPanel();
             return s.statusPanel = t, t.render(s.globalStatus, s.frpStatus, s.projectStatuses, s.events, s.ddnsGlobalStatus);
         };
     }
-    let u = n.taboption(d, header_r.Button, "_reload_config", _("Reload Config"));
-    u.modalonly = !1, u.editable = !0, u.inputtitle = _("Reload"), u.onclick = async ()=>{
-        try {
-            await i.save(), await L.uci.save(), await rpcClient.uciCommit("portweaver");
-            let e = await rpcClient.reloadConfig();
+    let u = n.taboption(d, header_a.Button, "_reload_config", _("Reload Committed Configuration"));
+    u.inputtitle = _("Reload"), u.description = _("Ask the running service to reload the committed configuration. Pending LuCI changes are not applied."), u.onclick = async ()=>{
+        await rpcClient.reloadConfig().then((e)=>{
             L.ui.addNotification(null, jsx("p", {
                 children: e.text
             }), e.level);
+        }).catch((e)=>{
+            L.ui.addNotification(null, jsx("p", {
+                children: _("Failed to reload config: %s").format(String(e))
+            }), "error");
+        });
+    };
+    let c = n.taboption(d, header_a.Button, "_restart_service", _("Restart Service"));
+    c.inputtitle = _("Restart"), c.description = _("Restart PortWeaver using the committed configuration. Pending LuCI changes are not applied."), c.onclick = async ()=>{
+        if (await dialog_confirm(_("Are you sure you want to restart PortWeaver service?"))) try {
+            let e = await L.fs.exec("/etc/init.d/portweaver", [
+                "restart"
+            ]);
+            if ((null == e ? void 0 : e.code) !== 0) throw Error((null == e ? void 0 : e.stderr) || (null == e ? void 0 : e.stdout) || _("Restart command failed"));
+            L.ui.addNotification(null, jsx("p", {
+                children: _("Restart command completed; service readiness is not confirmed.")
+            }), "info");
         } catch (e) {
             L.ui.addNotification(null, jsx("p", {
-                children: _("Failed to reload config: %s").format((null == e ? void 0 : e.message) || String(e))
+                children: _("Failed to restart service: %s").format(e instanceof Error ? e.message : String(e))
             }), "error");
         }
     };
-    let c = async (e)=>{
-        var l;
-        let r = s.getProjectIndex(e);
-        if (r < 0) return L.ui.addNotification(null, jsx("p", {
+    let f = async (e)=>{
+        var r;
+        let i = s.getProjectIndex(e);
+        if (i < 0) return L.ui.addNotification(null, jsx("p", {
             children: _("Could not determine project index")
         }), "error"), Promise.resolve();
-        let i = null == (l = s.actionContainers) ? void 0 : l[e];
-        (null == i ? void 0 : i.toggleBtn) && (i.toggleBtn.disabled = !0);
+        let a = null == (r = s.actionContainers) ? void 0 : r[e];
+        (null == a ? void 0 : a.toggleBtn) && (a.toggleBtn.disabled = !0);
         let n = s.getProjectStatus(e), d = !(null == n ? void 0 : n.enabled);
         try {
-            header_o(await rpcClient.setEnabled(r, d), r);
+            header_l(await rpcClient.setEnabled(i, d), i);
             let t = await rpcClient.getFullStatus();
             t && s.updateFromFullStatus(t);
         } catch (e) {
@@ -5114,20 +5159,20 @@ function header_o(e, a) {
                 children: _("Failed to toggle runtime state: %s").format((null == e ? void 0 : e.message) || String(e))
             }), "error");
         } finally{
-            (null == i ? void 0 : i.toggleBtn) && (i.toggleBtn.disabled = !1);
+            (null == a ? void 0 : a.toggleBtn) && (a.toggleBtn.disabled = !1);
         }
     };
-    window.portweaverToggle = c;
-    let f = async (e)=>{
-        var l;
-        let r = s.getProjectIndex(e);
-        if (r < 0) return L.ui.addNotification(null, jsx("p", {
+    window.portweaverToggle = f;
+    let p = async (e)=>{
+        var r;
+        let i = s.getProjectIndex(e);
+        if (i < 0) return L.ui.addNotification(null, jsx("p", {
             children: _("Could not determine project index")
         }), "error"), Promise.resolve();
-        let i = null == (l = s.actionContainers) ? void 0 : l[e];
-        (null == i ? void 0 : i.restartBtn) && (i.restartBtn.disabled = !0);
+        let a = null == (r = s.actionContainers) ? void 0 : r[e];
+        (null == a ? void 0 : a.restartBtn) && (a.restartBtn.disabled = !0);
         try {
-            header_o(await rpcClient.restartProject(r), r);
+            header_l(await rpcClient.restartProject(i), i);
             let t = await rpcClient.getFullStatus();
             t && s.updateFromFullStatus(t);
         } catch (e) {
@@ -5135,36 +5180,35 @@ function header_o(e, a) {
                 children: _("Failed to restart project: %s").format((null == e ? void 0 : e.message) || String(e))
             }), "error");
         } finally{
-            (null == i ? void 0 : i.restartBtn) && (i.restartBtn.disabled = !1);
+            (null == a ? void 0 : a.restartBtn) && (a.restartBtn.disabled = !1);
         }
     };
-    window.portweaverRestart = f;
+    window.portweaverRestart = p;
 }
 
 ;// CONCATENATED MODULE: ./modules/logs.tsx
 
 
-
-let logs_o = L.form, logs_a = L.fs, logs_l = L.ui, logs_i = "/tmp/portweaver.log", logs_n = null;
-/* export default */ function logs(d, s, c) {
+let logs_r = L.form, logs_o = L.fs, logs_l = L.ui, logs_a = "/tmp/portweaver.log", logs_i = null;
+/* export default */ function logs(n, s, d) {
     {
-        let e = s.taboption(c, logs_o.Flag, "log_enabled", _("Enable Logging"));
+        let e = s.taboption(d, logs_r.Flag, "log_enabled", _("Enable Logging"));
         e.default = "1", e.rmempty = !1, e.description = _("Enable logging output to /tmp/portweaver.log");
     }
     {
-        let e = s.taboption(c, logs_o.Value, "max_log_size", _("Max Log Size (KB)"));
+        let e = s.taboption(d, logs_r.Value, "max_log_size", _("Max Log Size (KB)"));
         e.datatype = "uinteger", e.default = "1024", e.rmempty = !1, e.description = _("Maximum size of log file before rotation (default: 1024 KB = 1MB)"), e.placeholder = "1024", e.depends("log_enabled", "1");
     }
     {
-        let e = s.taboption(c, logs_o.Value, "max_log_files", _("Max Log Backup Files"));
+        let e = s.taboption(d, logs_r.Value, "max_log_files", _("Max Log Backup Files"));
         e.datatype = "uinteger", e.default = "3", e.rmempty = !1, e.description = _("Number of rotated log files to keep (default: 3)"), e.placeholder = "3", e.depends("log_enabled", "1");
     }
     {
-        let d = s.taboption(c, logs_o.DummyValue, "_logs_viewer");
-        d.rawhtml = !0;
+        let n = s.taboption(d, logs_r.DummyValue, "_logs_viewer");
+        n.rawhtml = !0;
         let u = async ()=>{
             try {
-                let e = (await logs_a.read_direct(logs_i, "text")).trim().split("\n").filter(Boolean);
+                let e = (await logs_o.read_direct(logs_a, "text")).trim().split("\n").filter(Boolean);
                 return {
                     status: "running",
                     last_error: "",
@@ -5184,7 +5228,7 @@ let logs_o = L.form, logs_a = L.fs, logs_l = L.ui, logs_i = "/tmp/portweaver.log
             }
         }, p = async ()=>{
             try {
-                await logs_a.write(logs_i, ""), logs_l.addNotification(null, jsx("p", {
+                await logs_o.write(logs_a, ""), logs_l.addNotification(null, jsx("p", {
                     children: _("Logs cleared successfully")
                 }), "info");
             } catch (t) {
@@ -5192,38 +5236,17 @@ let logs_o = L.form, logs_a = L.fs, logs_l = L.ui, logs_i = "/tmp/portweaver.log
                     children: _("Failed to clear logs")
                 }), "error"), t;
             }
-        }, g = async ()=>{
-            if (await dialog_confirm(_("Are you sure you want to restart PortWeaver service?"))) try {
-                let t = await logs_a.exec("/etc/init.d/portweaver", [
-                    "restart"
-                ]);
-                if ((null == t ? void 0 : t.code) !== 0) throw Error(_("Restart command failed"));
-                logs_l.addNotification(null, jsx("p", {
-                    children: _("Restart command completed; service readiness is not confirmed.")
-                }), "info");
-            } catch (t) {
-                logs_l.addNotification(null, jsx("p", {
-                    children: _("Failed to restart service")
-                }), "error");
-            }
         };
-        d.render = async ()=>{
-            logs_n && logs_n.destroy();
-            let r = (logs_n = new LogViewerCore({
+        n.render = async ()=>{
+            logs_i && logs_i.destroy();
+            let r = (logs_i = new LogViewerCore({
                 name: "system",
                 title: _("System Logs"),
                 fetcher: ()=>u(),
                 clearer: ()=>p(),
                 showHeader: !1
             })).render();
-            logs_n.init();
-            let o = jsx("button", {
-                type: "button",
-                class: "cbi-button cbi-button-apply",
-                onclick: ()=>g(),
-                children: _("Restart Service")
-            }), a = logs_n.getFooter(), l = logs_n.getClearButton();
-            return a && l ? a.insertBefore(o, l) : a && a.appendChild(o), jsx("div", {
+            return logs_i.init(), jsx("div", {
                 style: "height: max(calc(100vh - 800px), 500px); border: 1px solid var(--cbi-border-color); border-radius: 4px; overflow: hidden;",
                 children: r
             });
@@ -6201,18 +6224,18 @@ let event_loops_e = L.form;
 ;// CONCATENATED MODULE: ./modules/about.tsx
 
 let about_l = L.form;
-/* export default */ function about(t, i, o, d) {
-    let a = i.taboption(o, about_l.DummyValue, "_about");
+/* export default */ function about(i, o, t, d) {
+    let a = o.taboption(t, about_l.DummyValue, "_about");
     a.rawhtml = !0, a.cfgvalue = ()=>{
-        let l = "color:#1a73e8; text-decoration:none; word-break:break-all;", t = "margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--cbi-border-color);", i = "font-weight:600; margin-bottom:4px; display:block;", o = "font-size:0.85em; color:#666;", a = (e)=>"display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:4px; font-size:0.85em; background-color:".concat(e ? "var(--cbi-button-apply-background, #e6f4ea)" : "var(--cbi-button-reset-background, #f1f3f4)", "; color:").concat(e ? "var(--cbi-button-apply-color, #137333)" : "var(--cbi-button-reset-color, #5f6368)", "; border:1px solid ").concat(e ? "#c2e7c9" : "#dadce0", "; margin:2px;");
+        let l = "color:#1a73e8; text-decoration:none; word-break:break-all;", i = "margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--cbi-border-color);", o = "font-weight:600; margin-bottom:4px; display:block;", t = "font-size:0.85em; color:#666;", a = (e)=>"display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:4px; font-size:0.85em; background-color:".concat(e ? "var(--cbi-button-apply-background, #e6f4ea)" : "var(--cbi-button-reset-background, #f1f3f4)", "; color:").concat(e ? "var(--cbi-button-apply-color, #137333)" : "var(--cbi-button-reset-color, #5f6368)", "; border:1px solid ").concat(e ? "#c2e7c9" : "#dadce0", "; margin:2px;");
         return jsxs("div", {
             style: "max-width:600px; line-height:1.6;",
             children: [
                 jsxs("div", {
-                    style: t,
+                    style: i,
                     children: [
                         jsx("span", {
-                            style: i,
+                            style: o,
                             children: _("PortWeaver")
                         }),
                         jsx("p", {
@@ -6239,7 +6262,7 @@ let about_l = L.form;
                             ]
                         }),
                         jsx("p", {
-                            style: "".concat(o, " margin-top:8px;"),
+                            style: "".concat(t, " margin-top:8px;"),
                             children: _("License: GPL-3.0")
                         })
                     ]
@@ -6247,10 +6270,10 @@ let about_l = L.form;
                 d ? jsxs(Fragment, {
                     children: [
                         jsxs("div", {
-                            style: t,
+                            style: i,
                             children: [
                                 jsx("span", {
-                                    style: i,
+                                    style: o,
                                     children: _("Version Information")
                                 }),
                                 jsx("table", {
@@ -6315,10 +6338,10 @@ let about_l = L.form;
                             ]
                         }),
                         jsxs("div", {
-                            style: t,
+                            style: i,
                             children: [
                                 jsx("span", {
-                                    style: i,
+                                    style: o,
                                     children: _("Compilation Features")
                                 }),
                                 jsxs("div", {
@@ -6365,6 +6388,28 @@ let about_l = L.form;
                                                 }),
                                                 jsx("span", {
                                                     children: _("FRP Server")
+                                                })
+                                            ]
+                                        }),
+                                        jsxs("div", {
+                                            style: a(!!d.frpc_dashboard_mode),
+                                            children: [
+                                                jsx("span", {
+                                                    children: d.frpc_dashboard_mode ? "\u2714" : "\u2718"
+                                                }),
+                                                jsx("span", {
+                                                    children: _("FRPC Dashboard")
+                                                })
+                                            ]
+                                        }),
+                                        jsxs("div", {
+                                            style: a(!!d.frps_dashboard_mode),
+                                            children: [
+                                                jsx("span", {
+                                                    children: d.frps_dashboard_mode ? "\u2714" : "\u2718"
+                                                }),
+                                                jsx("span", {
+                                                    children: _("FRPS Dashboard")
                                                 })
                                             ]
                                         }),
@@ -6429,23 +6474,23 @@ let about_l = L.form;
                         })
                     ]
                 }) : jsxs("div", {
-                    style: t,
+                    style: i,
                     children: [
                         jsx("span", {
-                            style: i,
+                            style: o,
                             children: _("Version Information")
                         }),
                         jsx("p", {
-                            style: "".concat(o, " color:var(--cbi-warning-color, #c00); margin:8px 0 0 0;"),
+                            style: "".concat(t, " color:var(--cbi-warning-color, #c00); margin:8px 0 0 0;"),
                             children: _("Unable to contact PortWeaver daemon. Version details are unavailable.")
                         })
                     ]
                 }),
                 jsxs("div", {
-                    style: t,
+                    style: i,
                     children: [
                         jsx("span", {
-                            style: i,
+                            style: o,
                             children: _("Open Source Dependencies")
                         }),
                         jsxs("div", {
@@ -6461,7 +6506,7 @@ let about_l = L.form;
                                             children: "frp"
                                         }),
                                         jsxs("span", {
-                                            style: o,
+                                            style: t,
                                             children: [
                                                 " ",
                                                 "\u2014 ",
@@ -6470,7 +6515,7 @@ let about_l = L.form;
                                         }),
                                         jsx("br", {}),
                                         jsx("span", {
-                                            style: o,
+                                            style: t,
                                             children: _("License: Apache-2.0")
                                         })
                                     ]
@@ -6485,7 +6530,7 @@ let about_l = L.form;
                                             children: "go-ddns"
                                         }),
                                         jsxs("span", {
-                                            style: o,
+                                            style: t,
                                             children: [
                                                 " \u2014 ",
                                                 _("Dynamic DNS client")
@@ -6493,7 +6538,7 @@ let about_l = L.form;
                                         }),
                                         jsx("br", {}),
                                         jsx("span", {
-                                            style: o,
+                                            style: t,
                                             children: _("License: MIT")
                                         })
                                     ]
@@ -6508,7 +6553,7 @@ let about_l = L.form;
                                             children: "rathole"
                                         }),
                                         jsxs("span", {
-                                            style: o,
+                                            style: t,
                                             children: [
                                                 " ",
                                                 "\u2014 ",
@@ -6517,7 +6562,7 @@ let about_l = L.form;
                                         }),
                                         jsx("br", {}),
                                         jsx("span", {
-                                            style: o,
+                                            style: t,
                                             children: _("License: Apache-2.0")
                                         })
                                     ]
@@ -6530,7 +6575,7 @@ let about_l = L.form;
                     style: "margin-bottom:8px;",
                     children: [
                         jsx("span", {
-                            style: i,
+                            style: o,
                             children: _("Author")
                         }),
                         jsx("a", {
@@ -6613,7 +6658,7 @@ function wol_n(t) {
                     var t;
                     return null == (t = e.getUIElement(a)) ? void 0 : t.isChanged();
                 }) ? L.ui.addNotification(null, jsx("p", {
-                    children: _("Save and reload the changed WoL configuration before waking a target.")
+                    children: _("Use Save & Apply for the changed WoL configuration before waking a target.")
                 }), "warning") : rpcClient.wolWake(void 0, r).then(wol_n).catch((e)=>{
                     alert(_("WoL error: %s").format(String(e)));
                 });
@@ -6638,118 +6683,26 @@ function wol_n(t) {
 
 
 
-
-
-let main_w = L.form, main_g = L.uci;
+let main_b = L.form, main_v = L.uci;
 class main extends L.view {
     async load() {
         return Promise.all([
-            main_g.load("portweaver"),
-            main_g.load("firewall"),
-            rpcClient.getFullStatus().then((t)=>t || {}).catch((t)=>(console.warn("ubus get_full_status failed:", t), {})),
-            rpcClient.getVersion().catch((t)=>(console.warn("ubus get_version failed:", t), null)).then((t)=>{
-                let e = (null == t ? void 0 : t.version) ? t : null;
-                return setVersionInfo(e), e;
+            main_v.load("portweaver"),
+            main_v.load("firewall"),
+            rpcClient.getFullStatus().then((e)=>e || {}).catch((e)=>(console.warn("ubus get_full_status failed:", e), {})),
+            rpcClient.getVersion().catch((e)=>(console.warn("ubus get_version failed:", e), null)).then((e)=>{
+                let o = (null == e ? void 0 : e.version) ? e : null;
+                return setVersionInfo(o), o;
             })
         ]);
     }
-    render(t) {
-        let e = new main_w.Map("portweaver", _("PortWeaver"), _("Port forwarding and NAT traversal configuration"));
-        this.mapInstance = e;
-        let o = e.section(main_w.NamedSection, "global", "portweaver");
-        o.anonymous = !0, o.addremove = !1, o.tab("settings", _("Global Settings")), o.tab("projects", _("Port Forwarding")), o.tab("event_loops", _("Event Loops"));
-        let h = t[3];
-        (null == h ? void 0 : h.rathole_client_mode) && o.tab("rathole_client", _("Rathole Client")), (null == h ? void 0 : h.rathole_server_mode) && o.tab("rathole_server", _("Rathole Server")), isFeatureEnabled("wol_mode") && o.tab("wol", _("Wake-on-LAN")), isFeatureEnabled("ddns_mode") && o.tab("ddns", _("DDNS")), isFeatureEnabled("frpc_mode") && o.tab("frpc", _("FRP Tunnels")), isFeatureEnabled("frps_mode") && o.tab("frps", _("FRP Server")), isFeatureEnabled("nftables_mode") && o.tab("nftables", _("nftables")), o.tab("logs", _("System Logs")), o.tab("about", _("About"));
-        let v = t[2], g = t[3], y = new Client(v);
-        return header(e, o, y, "settings"), config(e, o, y, "projects"), event_loops(e, o, "event_loops"), (null == h ? void 0 : h.rathole_client_mode) && rathole_a(o, "client"), (null == h ? void 0 : h.rathole_server_mode) && rathole_a(o, "server"), isFeatureEnabled("wol_mode") && wol(e, o, "wol"), isFeatureEnabled("ddns_mode") && ddns(e, o, "ddns"), isFeatureEnabled("frpc_mode") && frpc(e, o, "frpc"), isFeatureEnabled("frps_mode") && frps(e, o, "frps"), isFeatureEnabled("nftables_mode") && nftables(e, o, "nftables"), logs(e, o, "logs"), about(e, o, "about", g), e.render();
-    }
-    async handleSaveRestart(t) {
-        try {
-            await this.handleSave(t), await rpcClient.uciCommit("portweaver");
-            let o = await L.fs.exec("/etc/init.d/portweaver", [
-                "restart"
-            ]);
-            if ((null == o ? void 0 : o.code) !== 0) throw Error((null == o ? void 0 : o.stderr) || (null == o ? void 0 : o.stdout) || _("Restart command failed"));
-            L.ui.addNotification(null, jsx("p", {
-                children: _("Restart command completed; service readiness is not confirmed.")
-            }), "info");
-        } catch (t) {
-            L.ui.addNotification(null, jsx("p", {
-                children: _("Failed to restart service: %s").format(t.toString())
-            }), "error");
-        }
-    }
-    addFooter() {
-        let t = document.createDocumentFragment(), r = jsxs("div", {
-            class: "cbi-page-actions",
-            children: [
-                jsx("button", {
-                    type: "button",
-                    class: "cbi-button cbi-button-apply",
-                    onclick: (t)=>this.handleSaveApply(t),
-                    children: _("Save & Apply")
-                }),
-                jsx("button", {
-                    type: "button",
-                    class: "cbi-button cbi-button-negative",
-                    style: "margin-left: 8px;",
-                    onclick: (t)=>this.handleSaveRestart(t),
-                    children: _("Save & Restart")
-                }),
-                jsx("button", {
-                    type: "button",
-                    class: "cbi-button cbi-button-save",
-                    style: "margin-left: 8px;",
-                    onclick: async (t)=>{
-                        try {
-                            await this.handleSave(t), await rpcClient.uciCommit("portweaver"), L.ui.addNotification(null, jsx("p", {
-                                children: _("Configuration saved successfully")
-                            }), "info");
-                        } catch (t) {
-                            L.ui.addNotification(null, jsx("p", {
-                                children: t.toString()
-                            }), "error");
-                        }
-                    },
-                    children: _("Save")
-                }),
-                jsx("button", {
-                    type: "button",
-                    class: "cbi-button cbi-button-reset",
-                    style: "margin-left: 8px;",
-                    onclick: async (t)=>{
-                        try {
-                            await this.handleReset(t), L.ui.addNotification(null, jsx("p", {
-                                children: _("Configuration reset successfully")
-                            }), "info");
-                        } catch (t) {
-                            L.ui.addNotification(null, jsx("p", {
-                                children: t.toString()
-                            }), "error");
-                        }
-                    },
-                    children: _("Reset")
-                })
-            ]
-        });
-        return t.appendChild(r), t;
-    }
-    constructor(...o){
-        super(...o), _define_property(this, "mapInstance", void 0), _define_property(this, "handleSave", async (t)=>(this.mapInstance && await this.mapInstance.save(), L.uci.save())), _define_property(this, "handleReset", async (t)=>{
-            this.mapInstance && await this.mapInstance.reset();
-        }), _define_property(this, "handleSaveApply", async (t)=>{
-            try {
-                await this.handleSave(t), await rpcClient.uciCommit("portweaver");
-                let o = await rpcClient.reloadConfig();
-                L.ui.addNotification(null, jsx("p", {
-                    children: o.text
-                }), o.level);
-            } catch (t) {
-                L.ui.addNotification(null, jsx("p", {
-                    children: _("Failed to reload config: %s").format(t.toString())
-                }), "error");
-            }
-        });
+    render(f) {
+        let p = new main_b.Map("portweaver", _("PortWeaver"), _("Port forwarding and NAT traversal configuration")), v = p.section(main_b.NamedSection, "global", "portweaver");
+        v.anonymous = !0, v.addremove = !1, v.tab("settings", _("Global Settings")), v.tab("projects", _("Port Forwarding")), v.tab("event_loops", _("Event Loops"));
+        let g = f[3];
+        (null == g ? void 0 : g.rathole_client_mode) && v.tab("rathole_client", _("Rathole Client")), (null == g ? void 0 : g.rathole_server_mode) && v.tab("rathole_server", _("Rathole Server")), isFeatureEnabled("wol_mode") && v.tab("wol", _("Wake-on-LAN")), isFeatureEnabled("ddns_mode") && v.tab("ddns", _("DDNS")), isFeatureEnabled("frpc_mode") && v.tab("frpc", _("FRP Tunnels")), isFeatureEnabled("frps_mode") && v.tab("frps", _("FRP Server")), isFeatureEnabled("nftables_mode") && v.tab("nftables", _("nftables")), v.tab("logs", _("System Logs")), v.tab("about", _("About"));
+        let w = f[2], h = f[3], S = new Client(w);
+        return header(v, S, "settings"), config(p, v, S, "projects"), event_loops(p, v, "event_loops"), (null == g ? void 0 : g.rathole_client_mode) && rathole_a(v, "client"), (null == g ? void 0 : g.rathole_server_mode) && rathole_a(v, "server"), isFeatureEnabled("wol_mode") && wol(p, v, "wol"), isFeatureEnabled("ddns_mode") && ddns(p, v, "ddns"), isFeatureEnabled("frpc_mode") && frpc(p, v, "frpc"), isFeatureEnabled("frps_mode") && frps(p, v, "frps"), isFeatureEnabled("nftables_mode") && nftables(p, v, "nftables"), logs(p, v, "logs"), about(p, v, "about", h), p.render();
     }
 }
 
