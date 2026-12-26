@@ -125,6 +125,18 @@ export default function (
                   <span>{versionInfo.frps_mode ? "✔" : "✘"}</span>
                   <span>{_("FRP Server")}</span>
                 </div>
+                <div
+                  style={featureBadgeStyle(!!versionInfo.frpc_dashboard_mode)}
+                >
+                  <span>{versionInfo.frpc_dashboard_mode ? "✔" : "✘"}</span>
+                  <span>{_("FRPC Dashboard")}</span>
+                </div>
+                <div
+                  style={featureBadgeStyle(!!versionInfo.frps_dashboard_mode)}
+                >
+                  <span>{versionInfo.frps_dashboard_mode ? "✔" : "✘"}</span>
+                  <span>{_("FRPS Dashboard")}</span>
+                </div>
                 <div style={featureBadgeStyle(versionInfo.ddns_mode)}>
                   <span>{versionInfo.ddns_mode ? "✔" : "✘"}</span>
                   <span>{_("Dynamic DNS")}</span>

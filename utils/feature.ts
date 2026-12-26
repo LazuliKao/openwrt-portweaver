@@ -11,3 +11,14 @@ export function isFeatureEnabled(feature: keyof VersionResponse): boolean {
   const val = globalVersionInfo[feature];
   return typeof val === "boolean" ? val : true;
 }
+
+/**
+ * Checks an opt-in feature flag that defaults to disabled when missing
+ * (for example, compile-time embedded dashboards on older backends).
+ */
+export function isOptionalFeatureEnabled(
+  feature: keyof VersionResponse,
+): boolean {
+  if (!globalVersionInfo) return false;
+  return globalVersionInfo[feature] === true;
+}

@@ -1,5 +1,6 @@
 import { LogViewerDialog } from "@/components/LogViewerDialog";
 import { addFrpNodeConfigSource } from "@/components/FrpConfigSource";
+import { isOptionalFeatureEnabled } from "@/utils/feature";
 import { rpcClient } from "@/utils/rpc-client";
 import { getThemeColors } from "@/utils/theme-utils";
 const form = L.form;
@@ -247,47 +248,49 @@ export default function (
     o.depends("config_mode", "builtin");
   }
 
-  {
-    const o = ss.option(form.Value, "dashboard_addr", _("Dashboard Address"));
-    o.modalonly = true;
-    o.rmempty = true;
-    o.datatype = "host";
-    o.placeholder = "0.0.0.0";
-    o.default = "0.0.0.0";
-    o.depends("config_mode", "builtin");
-  }
+  if (isOptionalFeatureEnabled("frps_dashboard_mode")) {
+    {
+      const o = ss.option(form.Value, "dashboard_addr", _("Dashboard Address"));
+      o.modalonly = true;
+      o.rmempty = true;
+      o.datatype = "host";
+      o.placeholder = "0.0.0.0";
+      o.default = "0.0.0.0";
+      o.depends("config_mode", "builtin");
+    }
 
-  {
-    const o = ss.option(form.Value, "dashboard_port", _("Dashboard Port"));
-    o.modalonly = true;
-    o.rmempty = true;
-    o.datatype = "port";
-    o.validate = (_section_id: string, value: unknown) => {
-      const val = String(value || "");
-      if (!val || val.trim() === "") return true;
-      const port = parseInt(val, 10);
-      if (Number.isNaN(port) || port < 1 || port > 65535)
-        return _("Port must be between 1 and 65535");
-      return true;
-    };
-    o.depends("config_mode", "builtin");
-  }
+    {
+      const o = ss.option(form.Value, "dashboard_port", _("Dashboard Port"));
+      o.modalonly = true;
+      o.rmempty = true;
+      o.datatype = "port";
+      o.validate = (_section_id: string, value: unknown) => {
+        const val = String(value || "");
+        if (!val || val.trim() === "") return true;
+        const port = parseInt(val, 10);
+        if (Number.isNaN(port) || port < 1 || port > 65535)
+          return _("Port must be between 1 and 65535");
+        return true;
+      };
+      o.depends("config_mode", "builtin");
+    }
 
-  {
-    const o = ss.option(form.Value, "dashboard_user", _("Dashboard User"));
-    o.modalonly = true;
-    o.rmempty = true;
-    o.placeholder = "admin";
-    o.depends({ config_mode: "builtin", dashboard_port: /\S+/ });
-  }
+    {
+      const o = ss.option(form.Value, "dashboard_user", _("Dashboard User"));
+      o.modalonly = true;
+      o.rmempty = true;
+      o.placeholder = "admin";
+      o.depends({ config_mode: "builtin", dashboard_port: /\S+/ });
+    }
 
-  {
-    const o = ss.option(form.Value, "dashboard_pwd", _("Dashboard Password"));
-    o.modalonly = true;
-    o.password = true;
-    o.rmempty = true;
-    o.placeholder = "admin";
-    o.depends({ config_mode: "builtin", dashboard_port: /\S+/ });
+    {
+      const o = ss.option(form.Value, "dashboard_pwd", _("Dashboard Password"));
+      o.modalonly = true;
+      o.password = true;
+      o.rmempty = true;
+      o.placeholder = "admin";
+      o.depends({ config_mode: "builtin", dashboard_port: /\S+/ });
+    }
   }
 
   {

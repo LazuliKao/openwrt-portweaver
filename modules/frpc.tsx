@@ -1,6 +1,7 @@
 import { LogViewerDialog } from "@/components/LogViewerDialog";
 import { addFrpNodeConfigSource } from "@/components/FrpConfigSource";
 import { ProxyStatsViewer } from "@/components/ProxyStatsViewer";
+import { isOptionalFeatureEnabled } from "@/utils/feature";
 import { rpcClient } from "@/utils/rpc-client";
 import { getThemeColors } from "@/utils/theme-utils";
 const form = L.form;
@@ -208,6 +209,59 @@ export default function (
     "Use TLS for the connection to the FRP server (transport.tls.enable)",
   );
   oTlsEnable.depends("config_mode", "builtin");
+
+  if (isOptionalFeatureEnabled("frpc_dashboard_mode")) {
+    const oDashAddr = ss.option(
+      form.Value,
+      "dashboard_addr",
+      _("Dashboard Address"),
+    );
+    oDashAddr.modalonly = true;
+    oDashAddr.rmempty = true;
+    oDashAddr.datatype = "host";
+    oDashAddr.placeholder = "127.0.0.1";
+    oDashAddr.default = "127.0.0.1";
+    oDashAddr.depends("config_mode", "builtin");
+
+    const oDashPort = ss.option(
+      form.Value,
+      "dashboard_port",
+      _("Dashboard Port"),
+    );
+    oDashPort.modalonly = true;
+    oDashPort.rmempty = true;
+    oDashPort.datatype = "port";
+    oDashPort.validate = (_section_id: string, value: unknown) => {
+      const val = String(value || "");
+      if (!val || val.trim() === "") return true;
+      const port = parseInt(val, 10);
+      if (Number.isNaN(port) || port < 1 || port > 65535)
+        return _("Port must be between 1 and 65535");
+      return true;
+    };
+    oDashPort.depends("config_mode", "builtin");
+
+    const oDashUser = ss.option(
+      form.Value,
+      "dashboard_user",
+      _("Dashboard User"),
+    );
+    oDashUser.modalonly = true;
+    oDashUser.rmempty = true;
+    oDashUser.placeholder = "admin";
+    oDashUser.depends({ config_mode: "builtin", dashboard_port: /\S+/ });
+
+    const oDashPwd = ss.option(
+      form.Value,
+      "dashboard_pwd",
+      _("Dashboard Password"),
+    );
+    oDashPwd.modalonly = true;
+    oDashPwd.password = true;
+    oDashPwd.rmempty = true;
+    oDashPwd.placeholder = "admin";
+    oDashPwd.depends({ config_mode: "builtin", dashboard_port: /\S+/ });
+  }
 
   const oActions = ss.option(form.DummyValue, "actions", _("Actions"));
   oActions.modalonly = false;

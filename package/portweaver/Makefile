@@ -17,6 +17,9 @@ PKG_MAINTAINER:=LazuliKao
 
 # Zig is downloaded and managed by Build/Compile
 PKG_BUILD_PARALLEL:=1
+PKG_CONFIG_DEPENDS:= \
+	CONFIG_PORTWEAVER_FRPC_DASHBOARD \
+	CONFIG_PORTWEAVER_FRPS_DASHBOARD
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -79,6 +82,24 @@ define Package/portweaver/description
   Includes: frpc, frps, ddns, uci, ubus, nftables, wol.
 endef
 
+define Package/portweaver/config
+	if PACKAGE_portweaver
+		config PORTWEAVER_FRPC_DASHBOARD
+			bool "Embed FRPC Dashboard web assets"
+			default n
+
+		config PORTWEAVER_FRPS_DASHBOARD
+			bool "Embed FRPS Dashboard web assets"
+			default n
+	endif
+endef
+
+PORTWEAVER_DASHBOARD_FLAGS := \
+	-Dfrpc_dashboard=$(if $(CONFIG_PORTWEAVER_FRPC_DASHBOARD),true,false) \
+	-Dfrps_dashboard=$(if $(CONFIG_PORTWEAVER_FRPS_DASHBOARD),true,false) \
+	$(if $(FRPC_DASHBOARD_ZIP),-Dfrpc_dashboard_zip=$(FRPC_DASHBOARD_ZIP),) \
+	$(if $(FRPS_DASHBOARD_ZIP),-Dfrps_dashboard_zip=$(FRPS_DASHBOARD_ZIP),)
+
 # Macro: build one variant
 # $(1) = zig binary, $(2) = extra flags, $(3) = install prefix
 define BuildVariant
@@ -101,12 +122,12 @@ define Build/Compile
 		tar xf zig.tar.xz && \
 		$(call BuildVariant, \
 			$(PKG_BUILD_DIR)/zig-tmp/$(ZIG_DIST)/zig, \
-			-Duci=true -Dubus=true -Dfrpc=true -Dfrps=true -Dddns=true -Dnftables=true -Dwol=true, \
+			-Duci=true -Dubus=true -Dfrpc=true -Dfrps=true -Dddns=true -Dnftables=true -Dwol=true $(PORTWEAVER_DASHBOARD_FLAGS), \
 			$(PKG_INSTALL_DIR)); \
 	else \
 		$(call BuildVariant, \
 			$(ZIG), \
-			-Duci=true -Dubus=true -Dfrpc=true -Dfrps=true -Dddns=true -Dnftables=true -Dwol=true, \
+			-Duci=true -Dubus=true -Dfrpc=true -Dfrps=true -Dddns=true -Dnftables=true -Dwol=true $(PORTWEAVER_DASHBOARD_FLAGS), \
 			$(PKG_INSTALL_DIR)); \
 	fi
 endef

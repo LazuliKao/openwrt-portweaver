@@ -175,6 +175,8 @@ export interface VersionResponse {
   reload_operations_v1?: boolean;
   frpc_mode: boolean;
   frps_mode: boolean;
+  frpc_dashboard_mode?: boolean;
+  frps_dashboard_mode?: boolean;
   rathole_client_mode?: boolean;
   rathole_server_mode?: boolean;
   ddns_mode: boolean;

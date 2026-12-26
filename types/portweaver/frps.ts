@@ -12,6 +12,7 @@ export interface FrpsNode {
   udp_mux?: boolean;
   kcp_mux?: boolean;
   dashboard_addr?: string;
+  dashboard_port?: number;
   dashboard_user?: string;
   dashboard_pwd?: string;
 }
