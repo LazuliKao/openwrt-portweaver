@@ -3034,13 +3034,15 @@ let frpc_p = {
     stopped: _("Stopped"),
     unavailable: _("Unavailable")
 }, frpc_c = {}, frpc_u = {}, frpc_m = {};
-/* export default */ function frpc(i, y, b) {
-    let f = y.taboption(b, frpc_d.SectionValue, "_frpc_nodes", frpc_d.GridSection, "frpc_node").subsection;
-    f.anonymous = !0, f.addremove = !0, f.sortable = !0, f.cloneable = !0, addFrpNodeConfigSource(f, "frpc"), f.sectiontitle = (e)=>L.uci.get("portweaver", e, "name") || e || _("Unnamed node");
-    let g = f.option(frpc_d.Flag, "enabled", _("Enable"));
-    g.modalonly = !0, g.default = "1", g.rmempty = !1;
-    let h = f.option(frpc_d.Value, "name", _("Node Name"));
-    h.modalonly = !0, h.rmempty = !1, h.datatype = "string", h.placeholder = "node1", h.validate = (e, t)=>{
+/* export default */ function frpc(i, y, f) {
+    let b = y.taboption(f, frpc_d.Flag, "frpc_enabled", _("Enable FRP Tunnels"));
+    b.default = "1", b.rmempty = !1, b.description = _("Use Save & Apply to switch this feature on or off. Individual settings are kept.");
+    let g = y.taboption(f, frpc_d.SectionValue, "_frpc_nodes", frpc_d.GridSection, "frpc_node").subsection;
+    g.anonymous = !0, g.addremove = !0, g.sortable = !0, g.cloneable = !0, addFrpNodeConfigSource(g, "frpc"), g.sectiontitle = (e)=>L.uci.get("portweaver", e, "name") || e || _("Unnamed node");
+    let h = g.option(frpc_d.Flag, "enabled", _("Enable"));
+    h.modalonly = !0, h.default = "1", h.rmempty = !1;
+    let v = g.option(frpc_d.Value, "name", _("Node Name"));
+    v.modalonly = !0, v.rmempty = !1, v.datatype = "string", v.placeholder = "node1", v.validate = (e, t)=>{
         let o = String(t || "");
         if (!o || "" === o.trim()) return _("Node name is required");
         if (!/^[a-zA-Z0-9_-]+$/.test(o.trim())) return _("Node name must contain only alphanumeric characters, underscore, or hyphen");
@@ -3052,13 +3054,13 @@ let frpc_p = {
         }
         return !0;
     };
-    let v = f.option(frpc_d.Flag, "enabled", _("Enabled"));
-    v.modalonly = !1, v.default = "1", v.editable = !0;
-    let w = f.option(frpc_d.DummyValue, "status", _("Status"));
-    w.modalonly = !1, w.textvalue = (o)=>{
+    let w = g.option(frpc_d.Flag, "enabled", _("Enabled"));
+    w.modalonly = !1, w.default = "1", w.editable = !0;
+    let F = g.option(frpc_d.DummyValue, "status", _("Status"));
+    F.modalonly = !1, F.textvalue = (o)=>{
         let a = frpc_c[o] || {
             status: "unavailable"
-        }, n = frpc_s(), r = n[a.status] || n.unavailable, l = {
+        }, n = frpc_s(), l = n[a.status] || n.unavailable, r = {
             connected: _("Connected"),
             connecting: _("Connecting"),
             error: _("Error"),
@@ -3068,59 +3070,59 @@ let frpc_p = {
             style: "display:flex; align-items:center;",
             children: [
                 jsx("span", {
-                    style: "display:inline-block; width:12px; height:12px; border-radius:50%; background-color:".concat(r, "; margin-right:8px;")
+                    style: "display:inline-block; width:12px; height:12px; border-radius:50%; background-color:".concat(l, "; margin-right:8px;")
                 }),
                 jsx("span", {
-                    children: l
+                    children: r
                 })
             ]
         });
         return frpc_u[o] = i, i;
     };
-    let x = f.option(frpc_d.Value, "server", _("FRP Server Address"));
+    let x = g.option(frpc_d.Value, "server", _("FRP Server Address"));
     x.modalonly = !0, x.rmempty = !1, x.datatype = "host", x.placeholder = "1.2.3.4", x.depends("config_mode", "builtin"), x.validate = (e, t)=>{
         let o = String(t || "");
         return !!o && "" !== o.trim() || _("Server address is required");
     };
-    let F = f.option(frpc_d.Value, "port", _("FRP Server Port"));
-    F.modalonly = !0, F.rmempty = !1, F.datatype = "port", F.placeholder = "7000", F.depends("config_mode", "builtin"), F.validate = (e, t)=>{
+    let S = g.option(frpc_d.Value, "port", _("FRP Server Port"));
+    S.modalonly = !0, S.rmempty = !1, S.datatype = "port", S.placeholder = "7000", S.depends("config_mode", "builtin"), S.validate = (e, t)=>{
         let o = String(t || "");
         if (!o || "" === o.trim()) return _("Server port is required");
         let a = parseInt(o, 10);
         return !Number.isNaN(a) && !(a < 1) && !(a > 65535) || _("Port must be between 1 and 65535");
     };
-    let S = f.option(frpc_d.Value, "token", _("Authentication Token"));
-    S.modalonly = !0, S.password = !0, S.rmempty = !0, S.placeholder = "optional token for authentication", S.depends("config_mode", "builtin");
-    let k = f.option(frpc_d.ListValue, "log_level", _("Log Level"));
-    k.modalonly = !0, k.rmempty = !0, k.default = "info", k.value("trace", "Trace"), k.value("debug", "Debug"), k.value("info", "Info"), k.value("warn", "Warning"), k.value("error", "Error"), k.depends("config_mode", "builtin");
-    let N = f.option(frpc_d.Flag, "use_encryption", _("Enable Encryption"));
-    N.modalonly = !0, N.rmempty = !1, N.default = "1";
-    let P = f.option(frpc_d.Flag, "use_compression", _("Enable Compression"));
+    let k = g.option(frpc_d.Value, "token", _("Authentication Token"));
+    k.modalonly = !0, k.password = !0, k.rmempty = !0, k.placeholder = "optional token for authentication", k.depends("config_mode", "builtin");
+    let N = g.option(frpc_d.ListValue, "log_level", _("Log Level"));
+    N.modalonly = !0, N.rmempty = !0, N.default = "info", N.value("trace", "Trace"), N.value("debug", "Debug"), N.value("info", "Info"), N.value("warn", "Warning"), N.value("error", "Error"), N.depends("config_mode", "builtin");
+    let P = g.option(frpc_d.Flag, "use_encryption", _("Enable Encryption"));
     P.modalonly = !0, P.rmempty = !1, P.default = "1";
-    let V = f.option(frpc_d.Flag, "tls_enable", _("Enable Transport TLS"));
-    if (V.modalonly = !0, V.rmempty = !1, V.default = "1", V.description = _("Use TLS for the connection to the FRP server (transport.tls.enable)"), V.depends("config_mode", "builtin"), isOptionalFeatureEnabled("frpc_dashboard_mode")) {
-        let e = f.option(frpc_d.Value, "dashboard_addr", _("Dashboard Address"));
+    let V = g.option(frpc_d.Flag, "use_compression", _("Enable Compression"));
+    V.modalonly = !0, V.rmempty = !1, V.default = "1";
+    let C = g.option(frpc_d.Flag, "tls_enable", _("Enable Transport TLS"));
+    if (C.modalonly = !0, C.rmempty = !1, C.default = "1", C.description = _("Use TLS for the connection to the FRP server (transport.tls.enable)"), C.depends("config_mode", "builtin"), isOptionalFeatureEnabled("frpc_dashboard_mode")) {
+        let e = g.option(frpc_d.Value, "dashboard_addr", _("Dashboard Address"));
         e.modalonly = !0, e.rmempty = !0, e.datatype = "host", e.placeholder = "127.0.0.1", e.default = "127.0.0.1", e.depends("config_mode", "builtin");
-        let t = f.option(frpc_d.Value, "dashboard_port", _("Dashboard Port"));
+        let t = g.option(frpc_d.Value, "dashboard_port", _("Dashboard Port"));
         t.modalonly = !0, t.rmempty = !0, t.datatype = "port", t.validate = (e, t)=>{
             let o = String(t || "");
             if (!o || "" === o.trim()) return !0;
             let a = parseInt(o, 10);
             return !Number.isNaN(a) && !(a < 1) && !(a > 65535) || _("Port must be between 1 and 65535");
         }, t.depends("config_mode", "builtin");
-        let o = f.option(frpc_d.Value, "dashboard_user", _("Dashboard User"));
+        let o = g.option(frpc_d.Value, "dashboard_user", _("Dashboard User"));
         o.modalonly = !0, o.rmempty = !0, o.placeholder = "admin", o.depends({
             config_mode: "builtin",
             dashboard_port: /\S+/
         });
-        let a = f.option(frpc_d.Value, "dashboard_pwd", _("Dashboard Password"));
+        let a = g.option(frpc_d.Value, "dashboard_pwd", _("Dashboard Password"));
         a.modalonly = !0, a.password = !0, a.rmempty = !0, a.placeholder = "admin", a.depends({
             config_mode: "builtin",
             dashboard_port: /\S+/
         });
     }
-    let C = f.option(frpc_d.DummyValue, "actions", _("Actions"));
-    C.modalonly = !1, C.textvalue = (t)=>{
+    let E = g.option(frpc_d.DummyValue, "actions", _("Actions"));
+    E.modalonly = !1, E.textvalue = (t)=>{
         var a;
         let n = jsx("button", {
             type: "button",
@@ -3139,8 +3141,8 @@ let frpc_p = {
         });
         return frpc_m[t] = n, n;
     };
-    let D = f.option(frpc_d.DummyValue, "proxy_stats", _("Proxy Stats"));
-    async function E() {
+    let D = g.option(frpc_d.DummyValue, "proxy_stats", _("Proxy Stats"));
+    async function T() {
         try {
             let e = (await L.uci.sections("portweaver", "frpc_node")).map((e)=>({
                     key: e[".name"],
@@ -3149,24 +3151,24 @@ let frpc_p = {
                 let t = e.name;
                 return rpcClient.getFrpcInfo(t).then((t)=>{
                     var o, a;
-                    let n = null == (a = frpc_c[e.key]) ? void 0 : a.status, r = null != (o = t.status) ? o : "unavailable", l = [
+                    let n = null == (a = frpc_c[e.key]) ? void 0 : a.status, l = null != (o = t.status) ? o : "unavailable", r = [
                         "connected",
                         "connecting",
                         "error",
                         "stopped",
                         "unavailable"
-                    ].includes(r) ? r : "unavailable";
+                    ].includes(l) ? l : "unavailable";
                     if (frpc_c[e.key] = {
-                        status: l,
+                        status: r,
                         last_error: t.last_error || ""
-                    }, n !== l) {
+                    }, n !== r) {
                         let t = frpc_u[e.key];
                         if (t && t.childNodes.length >= 2) {
-                            let e = t.childNodes[0], o = t.childNodes[1], a = frpc_s(), n = a[l] || a.unavailable;
-                            e.style.backgroundColor = n, o.textContent = frpc_p[l] || l;
+                            let e = t.childNodes[0], o = t.childNodes[1], a = frpc_s(), n = a[r] || a.unavailable;
+                            e.style.backgroundColor = n, o.textContent = frpc_p[r] || r;
                         }
                         let o = frpc_m[e.key];
-                        o && (o.disabled = "stopped" === l);
+                        o && (o.disabled = "stopped" === r);
                     }
                 }).catch(()=>{
                     frpc_c[e.key] = {
@@ -3190,12 +3192,12 @@ let frpc_p = {
     D.modalonly = !1, D.textvalue = (t)=>{
         let o = L.uci.get("portweaver", t, "name"), a = jsx("div", {
             style: "display: flex; gap: 8px; flex-wrap: wrap;"
-        }), r = new ProxyStatsViewer({
+        }), l = new ProxyStatsViewer({
             clientId: o,
             rpcClient: rpcClient
         }).render();
-        return r.style.cssText = "flex: 1; min-width: 300px; ".concat(r.style.cssText), a.appendChild(r), a;
-    }, E(), L.Poll.add(E, 5);
+        return l.style.cssText = "flex: 1; min-width: 300px; ".concat(l.style.cssText), a.appendChild(l), a;
+    }, T(), L.Poll.add(T, 5);
 }
 
 ;// CONCATENATED MODULE: ./modules/frps.tsx
@@ -3226,14 +3228,16 @@ let frps_s = {
     unavailable: _("Unavailable")
 }, frps_p = {}, frps_u = {}, frps_c = {};
 /* export default */ function frps(r, m, f) {
-    let b = m.taboption(f, frps_i.SectionValue, "_frps_nodes", frps_i.GridSection, "frps_node").subsection;
-    b.anonymous = !0, b.addremove = !0, b.sortable = !0, b.cloneable = !0, addFrpNodeConfigSource(b, "frps"), b.sectiontitle = (e)=>L.uci.get("portweaver", e, "name") || e || _("Unnamed FRPS node");
+    let b = m.taboption(f, frps_i.Flag, "frps_enabled", _("Enable FRP Server"));
+    b.default = "1", b.rmempty = !1, b.description = _("Use Save & Apply to switch this feature on or off. Individual settings are kept.");
+    let y = m.taboption(f, frps_i.SectionValue, "_frps_nodes", frps_i.GridSection, "frps_node").subsection;
+    y.anonymous = !0, y.addremove = !0, y.sortable = !0, y.cloneable = !0, addFrpNodeConfigSource(y, "frps"), y.sectiontitle = (e)=>L.uci.get("portweaver", e, "name") || e || _("Unnamed FRPS node");
     {
-        let e = b.option(frps_i.Flag, "enabled", _("Enable"));
+        let e = y.option(frps_i.Flag, "enabled", _("Enable"));
         e.modalonly = !0, e.default = "1", e.rmempty = !1;
     }
     {
-        let e = b.option(frps_i.Value, "name", _("Node Name"));
+        let e = y.option(frps_i.Value, "name", _("Node Name"));
         e.modalonly = !0, e.rmempty = !1, e.datatype = "string", e.placeholder = "frps_node1", e.validate = (e, t)=>{
             let o = String(t || "");
             if (!o || "" === o.trim()) return _("Node name is required");
@@ -3248,10 +3252,10 @@ let frps_s = {
         };
     }
     {
-        let e = b.option(frps_i.Flag, "enabled", _("Enabled"));
+        let e = y.option(frps_i.Flag, "enabled", _("Enabled"));
         e.modalonly = !1, e.default = "1", e.editable = !0;
     }
-    b.option(frps_i.DummyValue, "status", _("Status")).textvalue = (o)=>{
+    y.option(frps_i.DummyValue, "status", _("Status")).textvalue = (o)=>{
         let n = frps_p[o] || {
             status: "unavailable"
         }, a = frps_d(), l = a[n.status] || a.unavailable, r = {
@@ -3275,7 +3279,7 @@ let frps_s = {
         return frps_u[o] = i, i;
     };
     {
-        let e = b.option(frps_i.Value, "bind_port", _("Bind Port"));
+        let e = y.option(frps_i.Value, "bind_port", _("Bind Port"));
         e.modalonly = !0, e.rmempty = !1, e.datatype = "port", e.placeholder = "7000", e.depends("config_mode", "builtin"), e.validate = (e, t)=>{
             let o = String(t || "");
             if (!o || "" === o.trim()) return _("Bind port is required");
@@ -3284,44 +3288,44 @@ let frps_s = {
         };
     }
     {
-        let e = b.option(frps_i.Value, "bind_addr", _("Bind Address"));
+        let e = y.option(frps_i.Value, "bind_addr", _("Bind Address"));
         e.modalonly = !0, e.rmempty = !0, e.datatype = "host", e.placeholder = "0.0.0.0", e.default = "0.0.0.0", e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_i.Value, "auth_token", _("Authentication Token"));
+        let e = y.option(frps_i.Value, "auth_token", _("Authentication Token"));
         e.modalonly = !0, e.password = !0, e.rmempty = !0, e.placeholder = "optional token for authentication", e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_i.Value, "allow_ports", _("Allow Ports"));
+        let e = y.option(frps_i.Value, "allow_ports", _("Allow Ports"));
         e.modalonly = !0, e.rmempty = !0, e.placeholder = "10000-20000 or 8080,8081,8082", e.description = _("Port range or list of ports that clients can use. e.g., '10000-20000' or '8080,8081,8082'"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_i.Flag, "tcp_mux", _("TCP Mux"));
+        let e = y.option(frps_i.Flag, "tcp_mux", _("TCP Mux"));
         e.modalonly = !0, e.rmempty = !0, e.default = "1", e.description = _("Enable TCP multiplexing for better performance"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_i.Flag, "tls_force", _("Require Client TLS"));
+        let e = y.option(frps_i.Flag, "tls_force", _("Require Client TLS"));
         e.modalonly = !0, e.rmempty = !1, e.default = "0", e.description = _("Only accept TLS-encrypted connections from FRP clients (transport.tls.force)"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_i.Value, "max_pool_count", _("Max Pool Count"));
+        let e = y.option(frps_i.Value, "max_pool_count", _("Max Pool Count"));
         e.modalonly = !0, e.rmempty = !0, e.datatype = "uinteger", e.placeholder = "5", e.description = _("Maximum connection pool size per proxy"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_i.Value, "max_ports_per_client", _("Max Ports Per Client"));
+        let e = y.option(frps_i.Value, "max_ports_per_client", _("Max Ports Per Client"));
         e.modalonly = !0, e.rmempty = !0, e.datatype = "uinteger", e.placeholder = "0", e.description = _("Maximum number of ports per client (0 = unlimited)"), e.depends("config_mode", "builtin");
     }
     {
-        let e = b.option(frps_i.ListValue, "log_level", _("Log Level"));
+        let e = y.option(frps_i.ListValue, "log_level", _("Log Level"));
         e.modalonly = !0, e.rmempty = !0, e.default = "info", e.value("trace", "Trace"), e.value("debug", "Debug"), e.value("info", "Info"), e.value("warn", "Warning"), e.value("error", "Error"), e.depends("config_mode", "builtin");
     }
     if (isOptionalFeatureEnabled("frps_dashboard_mode")) {
         {
-            let e = b.option(frps_i.Value, "dashboard_addr", _("Dashboard Address"));
+            let e = y.option(frps_i.Value, "dashboard_addr", _("Dashboard Address"));
             e.modalonly = !0, e.rmempty = !0, e.datatype = "host", e.placeholder = "0.0.0.0", e.default = "0.0.0.0", e.depends("config_mode", "builtin");
         }
         {
-            let e = b.option(frps_i.Value, "dashboard_port", _("Dashboard Port"));
+            let e = y.option(frps_i.Value, "dashboard_port", _("Dashboard Port"));
             e.modalonly = !0, e.rmempty = !0, e.datatype = "port", e.validate = (e, t)=>{
                 let o = String(t || "");
                 if (!o || "" === o.trim()) return !0;
@@ -3330,14 +3334,14 @@ let frps_s = {
             }, e.depends("config_mode", "builtin");
         }
         {
-            let e = b.option(frps_i.Value, "dashboard_user", _("Dashboard User"));
+            let e = y.option(frps_i.Value, "dashboard_user", _("Dashboard User"));
             e.modalonly = !0, e.rmempty = !0, e.placeholder = "admin", e.depends({
                 config_mode: "builtin",
                 dashboard_port: /\S+/
             });
         }
         {
-            let e = b.option(frps_i.Value, "dashboard_pwd", _("Dashboard Password"));
+            let e = y.option(frps_i.Value, "dashboard_pwd", _("Dashboard Password"));
             e.modalonly = !0, e.password = !0, e.rmempty = !0, e.placeholder = "admin", e.depends({
                 config_mode: "builtin",
                 dashboard_port: /\S+/
@@ -3345,7 +3349,7 @@ let frps_s = {
         }
     }
     {
-        let t = b.option(frps_i.DummyValue, "actions", _("Actions"));
+        let t = y.option(frps_i.DummyValue, "actions", _("Actions"));
         t.modalonly = !1, t.textvalue = (t)=>{
             var n;
             let a = jsx("button", {
@@ -3366,7 +3370,7 @@ let frps_s = {
             return frps_c[t] = a, a;
         };
     }
-    async function y() {
+    async function g() {
         try {
             let e = (await L.uci.sections("portweaver", "frps_node")).map((e)=>({
                     key: e[".name"],
@@ -3414,7 +3418,7 @@ let frps_s = {
             console.error("Polling for FRPS status failed:", e);
         }
     }
-    y(), L.Poll.add(y, 5);
+    g(), L.Poll.add(g, 5);
 }
 
 ;// CONCATENATED MODULE: ./components/RatholeConfigSource.tsx
@@ -5258,7 +5262,9 @@ let logs_r = L.form, logs_o = L.fs, logs_l = L.ui, logs_a = "/tmp/portweaver.log
 
 
 
-let ddns_t = L.form, ddns_o = L.uci;
+
+
+let ddns_n = L.form, ddns_d = L.uci;
 const DNS_PROVIDERS_CONFIG = (/* unused pure expression or super */ null && ({
     alidns: {
         idLabel: "AccessKey ID",
@@ -5386,7 +5392,7 @@ const DNS_PROVIDERS_CONFIG = (/* unused pure expression or super */ null && ({
         extParamLabel: ""
     }
 }));
-let ddns_n = [
+let ddns_r = [
     {
         value: "alidns",
         label: "Alibaba Cloud DNS"
@@ -5487,7 +5493,7 @@ let ddns_n = [
         value: "cloudflare",
         label: "Cloudflare"
     }
-], ddns_d = [
+], ddns_s = [
     {
         value: "url",
         label: _("URL")
@@ -5500,7 +5506,7 @@ let ddns_n = [
         value: "cmd",
         label: _("Command")
     }
-], ddns_r = [
+], ddns_i = [
     {
         value: "60",
         label: _("%d minute").format(1)
@@ -5537,221 +5543,231 @@ let ddns_n = [
         value: "86400",
         label: _("%d day").format(1)
     }
-], ddns_i = {}, ddns_s = {};
-/* export default */ function ddns(p, c, u) {
-    let m = c.taboption(u, ddns_t.SectionValue, "_ddns_configs", ddns_t.GridSection, "ddns").subsection;
-    m.anonymous = !0, m.addremove = !0, m.sortable = !0, m.sectiontitle = (e)=>ddns_o.get("portweaver", e, "name") || _("Unnamed DDNS");
+], ddns_p = {}, ddns_c = {};
+/* export default */ function ddns(u, m, b) {
+    let v = m.taboption(b, ddns_n.Flag, "ddns_enabled", _("Enable DDNS"));
+    v.default = "1", v.rmempty = !1, v.description = _("Use Save & Apply to switch this feature on or off. Individual settings are kept.");
+    let y = m.taboption(b, ddns_n.SectionValue, "_ddns_configs", ddns_n.GridSection, "ddns").subsection;
+    y.anonymous = !0, y.addremove = !0, y.sortable = !0, y.sectiontitle = (e)=>ddns_d.get("portweaver", e, "name") || _("Unnamed DDNS");
     {
-        let e = m.option(ddns_t.Flag, "enabled", _("Enabled"));
+        let e = y.option(ddns_n.Flag, "enabled", _("Enabled"));
         e.modalonly = !1, e.default = "1", e.editable = !0;
     }
     {
-        let a = m.option(ddns_t.DummyValue, "_status", _("Status"));
-        a.modalonly = !1, a.textvalue = (a)=>{
-            let l = ddns_o.get("portweaver", a, "name"), t = ddns_i[l] || {
-                status: "unknown",
+        let e = y.option(ddns_n.DummyValue, "_status", _("Status"));
+        e.modalonly = !1, e.textvalue = (e)=>{
+            let a = ddns_d.get("portweaver", e, "name"), t = ddns_p[a] || {
+                status: "0" === ddns_d.get("portweaver", "global", "ddns_enabled") ? "disabled" : "unknown",
                 name: "",
                 provider: "",
-                section: a
-            }, n = {
+                section: e
+            }, o = {
                 success: "#4CAF50",
                 running: "#4CAF50",
                 updating: "#FFC107",
                 error: "#F44336",
                 disabled: "#9E9E9E",
                 unknown: "#9E9E9E"
-            }, d = {
+            }, n = {
                 success: _("Success"),
                 running: _("Running"),
                 updating: _("Updating"),
                 error: _("Error"),
                 disabled: _("Disabled"),
                 unknown: _("Unknown")
-            }, r = n[t.status] || n.unknown, p = d[t.status] || t.status, c = jsx("span", {
+            }, r = o[t.status] || o.unknown, s = n[t.status] || t.status, i = jsx("span", {
                 style: "display:inline-block; width:12px; height:12px; border-radius:50%; background-color:".concat(r, "; margin-right:8px;")
             }), u = jsx("span", {
-                children: p
+                children: s
             }), m = jsx("div", {
                 style: "display:flex; flex-direction:column; gap:4px; align-items:center; justify-content:center; text-align:center; width:100%;"
             }), b = jsx("div", {
                 style: "display:flex; align-items:center; justify-content:center;"
             });
-            if (b.appendChild(c), b.appendChild(u), m.appendChild(b), t.last_ip) for (let a of t.last_ip.split(", ")){
-                let l = jsx("small", {
+            if (b.appendChild(i), b.appendChild(u), m.appendChild(b), t.last_ip) for (let e of t.last_ip.split(", ")){
+                let a = jsx("small", {
                     style: "color:#666;",
-                    children: _("IP: %s").format(a)
+                    children: _("IP: %s").format(e)
                 });
-                m.appendChild(l);
+                m.appendChild(a);
             }
             if (t.last_update > 0) {
-                let a = new Date(1000 * t.last_update).toLocaleString(), l = jsx("small", {
+                let e = new Date(1000 * t.last_update).toLocaleString(), a = jsx("small", {
                     style: "color:#666;",
-                    children: _("Updated: %s").format(a)
+                    children: _("Updated: %s").format(e)
                 });
-                m.appendChild(l);
+                m.appendChild(a);
             }
             if (t.message && "error" === t.status) {
-                let a = jsx("small", {
+                let e = jsx("small", {
                     style: "color:#F44336;",
                     title: t.message,
                     children: t.message.length > 40 ? "".concat(t.message.substring(0, 37), "...") : t.message
                 });
-                m.appendChild(a);
+                m.appendChild(e);
             }
-            return ddns_s[l] = m, m;
+            return ddns_c[a] = m, m;
         };
     }
     {
-        let e = m.option(ddns_t.DummyValue, "_provider", _("Provider"));
+        let e = y.option(ddns_n.DummyValue, "_provider", _("Provider"));
         e.modalonly = !1, e.textvalue = (e)=>{
-            let a = ddns_o.get("portweaver", e, "dns_provider") || "", l = ddns_n.find((e)=>e.value === a);
+            let a = ddns_d.get("portweaver", e, "dns_provider") || "", l = ddns_r.find((e)=>e.value === a);
             return l ? l.label : a || "-";
         };
     }
     {
-        let e = m.option(ddns_t.DummyValue, "_domains", _("Domains"));
+        let e = y.option(ddns_n.DummyValue, "_domains", _("Domains"));
         e.modalonly = !1, e.textvalue = (e)=>{
             let a = [
-                ddns_o.get("portweaver", e, "ipv4_domains") || "",
-                ddns_o.get("portweaver", e, "ipv6_domains") || ""
+                ddns_d.get("portweaver", e, "ipv4_domains") || "",
+                ddns_d.get("portweaver", e, "ipv6_domains") || ""
             ].filter(Boolean).join(", ").split(/[,\s]+/).filter(Boolean);
             return a.length > 0 ? a.slice(0, 3).join(", ") : "-";
         };
     }
     {
-        let o = m.option(ddns_t.DummyValue, "_actions", _("Actions"));
-        o.modalonly = !1, o.textvalue = (t)=>{
-            let o = jsx("button", {
+        let e = y.option(ddns_n.DummyValue, "_actions", _("Actions"));
+        e.modalonly = !1, e.textvalue = (e)=>{
+            let a = jsx("button", {
                 class: "btn cbi-button cbi-button-action",
                 type: "button",
                 children: _("View Logs")
-            }), n = L.uci.get("portweaver", t, "name");
-            return o.onclick = ()=>{
+            }), n = L.uci.get("portweaver", e, "name");
+            return a.onclick = ()=>{
                 new LogViewerDialog({
                     name: n,
                     title: _("DDNS Logs - %s").format(n),
                     fetcher: (e)=>rpcClient.getDdnsInfo(e),
                     clearer: (e)=>rpcClient.clearDdnsLogs(e)
                 }).open();
-            }, o;
+            }, a;
         };
     }
     {
-        let e = m.option(ddns_t.Flag, "enabled", _("Enable"));
+        let e = y.option(ddns_n.Flag, "enabled", _("Enable"));
         e.modalonly = !0, e.default = "1", e.rmempty = !1;
     }
     {
-        let e = m.option(ddns_t.Value, "name", _("Configuration Name"));
+        let e = y.option(ddns_n.Value, "name", _("Configuration Name"));
         e.modalonly = !0, e.rmempty = !1, e.datatype = "string", e.placeholder = "home", e.validate = (e, a)=>!!a && "" !== String(a).trim() || _("Configuration name is required");
     }
     {
-        let e = m.option(ddns_t.ListValue, "dns_provider", _("DNS Provider"));
-        for (let a of (e.modalonly = !0, e.rmempty = !1, ddns_n))e.value(a.value, a.label);
+        let e = y.option(ddns_n.ListValue, "dns_provider", _("DNS Provider"));
+        for (let a of (e.modalonly = !0, e.rmempty = !1, ddns_r))e.value(a.value, a.label);
         e.default = "cloudflare";
     }
-    let b = m.option(ddns_t.Value, "dns_id", _("DNS ID / API Key"));
-    b.modalonly = !0, b.rmempty = !0, b.placeholder = "API Key or Account ID", b.description = _("Field name varies by provider: AccessKey ID (Aliyun), ID (DNSPod), API Key (Porkbun), etc."), b.depends("dns_provider", "alidns"), b.depends("dns_provider", "aliesa"), b.depends("dns_provider", "tencentcloud"), b.depends("dns_provider", "dnspod"), b.depends("dns_provider", "huaweicloud"), b.depends("dns_provider", "callback"), b.depends("dns_provider", "baiducloud"), b.depends("dns_provider", "porkbun"), b.depends("dns_provider", "godaddy"), b.depends("dns_provider", "trafficroute"), b.depends("dns_provider", "spaceship"), b.depends("dns_provider", "dnsla"), b.depends("dns_provider", "nowcn"), b.depends("dns_provider", "eranet"), b.depends("dns_provider", "edgeone"), b.depends("dns_provider", "name_com");
-    let v = m.option(ddns_t.Value, "dns_secret", _("DNS Secret / Token"));
-    v.modalonly = !0, v.password = !0, v.rmempty = !0, v.placeholder = "API Token or Secret Key", v.description = _("Field name varies by provider: Token (Cloudflare/DNSPod), AccessKey Secret (Aliyun), Password (Namecheap), etc.");
-    let y = m.option(ddns_t.Value, "dns_ext_param", _("Extended Parameters"));
-    y.modalonly = !0, y.rmempty = !0, y.placeholder = "Team ID or additional parameters", y.description = _("Additional provider-specific parameters (e.g., Team ID for Vercel)"), y.depends("dns_provider", "vercel");
+    let f = y.option(ddns_n.Value, "dns_id", _("DNS ID / API Key"));
+    f.modalonly = !0, f.rmempty = !0, f.placeholder = "API Key or Account ID", f.description = _("Field name varies by provider: AccessKey ID (Aliyun), ID (DNSPod), API Key (Porkbun), etc."), f.depends("dns_provider", "alidns"), f.depends("dns_provider", "aliesa"), f.depends("dns_provider", "tencentcloud"), f.depends("dns_provider", "dnspod"), f.depends("dns_provider", "huaweicloud"), f.depends("dns_provider", "callback"), f.depends("dns_provider", "baiducloud"), f.depends("dns_provider", "porkbun"), f.depends("dns_provider", "godaddy"), f.depends("dns_provider", "trafficroute"), f.depends("dns_provider", "spaceship"), f.depends("dns_provider", "dnsla"), f.depends("dns_provider", "nowcn"), f.depends("dns_provider", "eranet"), f.depends("dns_provider", "edgeone"), f.depends("dns_provider", "name_com");
+    let g = y.option(ddns_n.Value, "dns_secret", _("DNS Secret / Token"));
+    g.modalonly = !0, g.password = !0, g.rmempty = !0, g.placeholder = "API Token or Secret Key", g.description = _("Field name varies by provider: Token (Cloudflare/DNSPod), AccessKey Secret (Aliyun), Password (Namecheap), etc.");
+    let h = y.option(ddns_n.Value, "dns_ext_param", _("Extended Parameters"));
+    h.modalonly = !0, h.rmempty = !0, h.placeholder = "Team ID or additional parameters", h.description = _("Additional provider-specific parameters (e.g., Team ID for Vercel)"), h.depends("dns_provider", "vercel");
     {
-        let e = m.option(ddns_t.ListValue, "ttl", _("TTL (Time To Live)"));
-        for (let a of (e.modalonly = !0, e.rmempty = !0, e.default = "3600", ddns_r))e.value(a.value, a.label);
+        let e = y.option(ddns_n.ListValue, "ttl", _("TTL (Time To Live)"));
+        for (let a of (e.modalonly = !0, e.rmempty = !0, e.default = "3600", ddns_i))e.value(a.value, a.label);
     }
     {
-        let e = m.option(ddns_t.Flag, "ipv4_enable", _("Enable IPv4"));
+        let e = y.option(ddns_n.Flag, "ipv4_enable", _("Enable IPv4"));
         e.modalonly = !0, e.default = "1";
     }
     {
-        let e = m.option(ddns_t.ListValue, "ipv4_get_type", _("IPv4 Get Method"));
-        for (let a of (e.modalonly = !0, e.depends("ipv4_enable", "1"), e.default = "url", ddns_d))e.value(a.value, a.label);
+        let e = y.option(ddns_n.ListValue, "ipv4_get_type", _("IPv4 Get Method"));
+        for (let a of (e.modalonly = !0, e.depends("ipv4_enable", "1"), e.default = "url", ddns_s))e.value(a.value, a.label);
     }
     {
-        let e = m.option(ddns_t.Value, "ipv4_url", _("IPv4 URL"));
+        let e = y.option(ddns_n.Value, "ipv4_url", _("IPv4 URL"));
         e.modalonly = !0, e.depends({
             ipv4_enable: "1",
             ipv4_get_type: "url"
         }), e.placeholder = "https://api.ipify.org", e.datatype = "string";
     }
     {
-        let e = m.option(widgets.DeviceSelect, "ipv4_net_interface", _("IPv4 Network Interface"));
+        let e = y.option(widgets.DeviceSelect, "ipv4_net_interface", _("IPv4 Network Interface"));
         e.modalonly = !0, e.depends({
             ipv4_enable: "1",
             ipv4_get_type: "net_interface"
         }), e.noaliases = !0, e.nocreate = !0;
     }
     {
-        let e = m.option(ddns_t.Value, "ipv4_cmd", _("IPv4 Command"));
+        let e = y.option(ddns_n.Value, "ipv4_cmd", _("IPv4 Command"));
         e.modalonly = !0, e.depends({
             ipv4_enable: "1",
             ipv4_get_type: "cmd"
         }), e.placeholder = "curl -s https://api.ipify.org", e.datatype = "string";
     }
     {
-        let e = m.option(ddns_t.TextValue, "ipv4_domains", _("IPv4 Domains"));
+        let e = y.option(ddns_n.TextValue, "ipv4_domains", _("IPv4 Domains"));
         e.modalonly = !0, e.depends("ipv4_enable", "1"), e.rows = 3, e.placeholder = "example.com\nwww.example.com", e.description = _("One domain per line or comma-separated");
     }
     {
-        let e = m.option(ddns_t.Flag, "ipv6_enable", _("Enable IPv6"));
+        let e = y.option(ddns_n.Flag, "ipv6_enable", _("Enable IPv6"));
         e.modalonly = !0, e.default = "0";
     }
     {
-        let e = m.option(ddns_t.ListValue, "ipv6_get_type", _("IPv6 Get Method"));
-        for (let a of (e.modalonly = !0, e.depends("ipv6_enable", "1"), e.default = "url", ddns_d))e.value(a.value, a.label);
+        let e = y.option(ddns_n.ListValue, "ipv6_get_type", _("IPv6 Get Method"));
+        for (let a of (e.modalonly = !0, e.depends("ipv6_enable", "1"), e.default = "url", ddns_s))e.value(a.value, a.label);
     }
     {
-        let e = m.option(ddns_t.Value, "ipv6_url", _("IPv6 URL"));
+        let e = y.option(ddns_n.Value, "ipv6_url", _("IPv6 URL"));
         e.modalonly = !0, e.depends({
             ipv6_enable: "1",
             ipv6_get_type: "url"
         }), e.placeholder = "https://api6.ipify.org", e.datatype = "string";
     }
     {
-        let e = m.option(widgets.DeviceSelect, "ipv6_net_interface", _("IPv6 Network Interface"));
+        let e = y.option(widgets.DeviceSelect, "ipv6_net_interface", _("IPv6 Network Interface"));
         e.modalonly = !0, e.depends({
             ipv6_enable: "1",
             ipv6_get_type: "net_interface"
         }), e.noaliases = !0, e.nocreate = !0;
     }
     {
-        let e = m.option(ddns_t.Value, "ipv6_cmd", _("IPv6 Command"));
+        let e = y.option(ddns_n.Value, "ipv6_cmd", _("IPv6 Command"));
         e.modalonly = !0, e.depends({
             ipv6_enable: "1",
             ipv6_get_type: "cmd"
         }), e.placeholder = "curl -s https://api6.ipify.org", e.datatype = "string";
     }
     {
-        let e = m.option(ddns_t.Value, "ipv6_reg", _("IPv6 Regex"));
+        let e = y.option(ddns_n.Value, "ipv6_reg", _("IPv6 Regex"));
         e.modalonly = !0, e.depends("ipv6_enable", "1"), e.rmempty = !0, e.placeholder = "([0-9a-fA-F:]+)", e.description = _("Regular expression to extract IPv6 address from output");
     }
     {
-        let e = m.option(ddns_t.TextValue, "ipv6_domains", _("IPv6 Domains"));
+        let e = y.option(ddns_n.TextValue, "ipv6_domains", _("IPv6 Domains"));
         e.modalonly = !0, e.depends("ipv6_enable", "1"), e.rows = 3, e.placeholder = "example.com\nwww.example.com", e.description = _("One domain per line or comma-separated");
     }
     {
-        let e = m.option(ddns_t.Value, "webhook_url", _("Webhook URL"));
+        let e = y.option(ddns_n.Value, "webhook_url", _("Webhook URL"));
         e.modalonly = !0, e.rmempty = !0, e.placeholder = "https://example.com/webhook", e.description = _("Optional webhook to call after successful update");
     }
     {
-        let e = m.option(ddns_t.TextValue, "webhook_body", _("Webhook Body"));
+        let e = y.option(ddns_n.TextValue, "webhook_body", _("Webhook Body"));
         e.modalonly = !0, e.rmempty = !0, e.rows = 3, e.placeholder = '{"ip": "{{ip}}", "domain": "{{domain}}"}', e.description = _("JSON body for webhook (supports {{ip}} and {{domain}})"), e.depends({
             webhook_url: /^.+$/
         });
     }
     {
-        let e = m.option(ddns_t.TextValue, "webhook_headers", _("Webhook Headers"));
+        let e = y.option(ddns_n.TextValue, "webhook_headers", _("Webhook Headers"));
         e.modalonly = !0, e.rmempty = !0, e.rows = 3, e.placeholder = "Authorization: Bearer token\nContent-Type: application/json", e.description = _("One header per line (Header: Value)"), e.depends({
             webhook_url: /^.+$/
         });
     }
-    async function f() {
+    async function w() {
         try {
-            let a = await rpcClient.getDdnsStatus();
-            for (let l of (null == a ? void 0 : a.ddns_status) || []){
-                let a = ddns_i[l.name];
-                if (ddns_i[l.name] = l, !a || a.status !== l.status || a.last_ip !== l.last_ip || a.last_update !== l.last_update) {
-                    let a = ddns_s[l.name];
+            let t = await rpcClient.getDdnsStatus();
+            if (!(null == t ? void 0 : t.ddns_status)) return;
+            let n = t.ddns_status.slice(), d = new Set(n.map((e)=>e.name));
+            for (let l of Object.keys(ddns_p))d.has(l) || n.push(_object_spread_props(_object_spread({}, ddns_p[l]), {
+                status: "disabled",
+                last_ip: "",
+                last_update: 0,
+                message: ""
+            }));
+            for (let e of n){
+                let a = ddns_p[e.name];
+                if (ddns_p[e.name] = e, !a || a.status !== e.status || a.last_ip !== e.last_ip || a.last_update !== e.last_update) {
+                    let a = ddns_c[e.name];
                     if (a) {
                         let t = {
                             success: "#4CAF50",
@@ -5767,34 +5783,34 @@ let ddns_n = [
                             error: _("Error"),
                             disabled: _("Disabled"),
                             unknown: _("Unknown")
-                        }, n = t[l.status] || t.unknown, d = o[l.status] || l.status;
+                        }, n = t[e.status] || t.unknown, d = o[e.status] || e.status;
                         for(; a.firstChild;)a.removeChild(a.firstChild);
                         let r = jsx("div", {
                             style: "display:flex; align-items:center; justify-content:center;"
-                        }), i = jsx("span", {
-                            style: "display:inline-block; width:12px; height:12px; border-radius:50%; background-color:".concat(n, "; margin-right:8px;")
                         }), s = jsx("span", {
+                            style: "display:inline-block; width:12px; height:12px; border-radius:50%; background-color:".concat(n, "; margin-right:8px;")
+                        }), i = jsx("span", {
                             children: d
                         });
-                        if (r.appendChild(i), r.appendChild(s), a.appendChild(r), l.last_ip) for (let t of l.last_ip.split(", ")){
-                            let l = jsx("small", {
+                        if (r.appendChild(s), r.appendChild(i), a.appendChild(r), e.last_ip) for (let t of e.last_ip.split(", ")){
+                            let e = jsx("small", {
                                 style: "color:#666;",
                                 children: _("IP: %s").format(t)
                             });
-                            a.appendChild(l);
+                            a.appendChild(e);
                         }
-                        if (l.last_update > 0) {
-                            let t = new Date(1000 * l.last_update).toLocaleString(), o = jsx("small", {
+                        if (e.last_update > 0) {
+                            let t = new Date(1000 * e.last_update).toLocaleString(), o = jsx("small", {
                                 style: "color:#666;",
                                 children: _("Updated: %s").format(t)
                             });
                             a.appendChild(o);
                         }
-                        if (l.message && "error" === l.status) {
+                        if (e.message && "error" === e.status) {
                             let t = jsx("small", {
                                 style: "color:#F44336;",
-                                title: l.message,
-                                children: l.message.length > 40 ? "".concat(l.message.substring(0, 37), "...") : l.message
+                                title: e.message,
+                                children: e.message.length > 40 ? "".concat(e.message.substring(0, 37), "...") : e.message
                             });
                             a.appendChild(t);
                         }
@@ -5805,7 +5821,7 @@ let ddns_n = [
             console.warn("Failed to fetch DDNS statuses:", e);
         }
     }
-    f(), L.Poll.add(f, 5);
+    w(), L.Poll.add(w, 5);
 }
 
 ;// CONCATENATED MODULE: ./components/NftablesRulesViewer.tsx
