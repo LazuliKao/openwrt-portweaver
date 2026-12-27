@@ -50,6 +50,18 @@ export default function (
   s: LuCI.form.NamedSection,
   tab_id: string,
 ) {
+  const enabled = s.taboption(
+    tab_id,
+    form.Flag,
+    "frps_enabled",
+    _("Enable FRP Server"),
+  );
+  enabled.default = "1";
+  enabled.rmempty = false;
+  enabled.description = _(
+    "Use Save & Apply to switch this feature on or off. Individual settings are kept.",
+  );
+
   const o = s.taboption(
     tab_id,
     form.SectionValue,

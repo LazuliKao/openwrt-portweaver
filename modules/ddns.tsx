@@ -125,6 +125,18 @@ export default function (
   s: LuCI.form.NamedSection,
   tab_id: string,
 ) {
+  const enabled = s.taboption(
+    tab_id,
+    form.Flag,
+    "ddns_enabled",
+    _("Enable DDNS"),
+  );
+  enabled.default = "1";
+  enabled.rmempty = false;
+  enabled.description = _(
+    "Use Save & Apply to switch this feature on or off. Individual settings are kept.",
+  );
+
   const sectionValue = s.taboption(
     tab_id,
     form.SectionValue,
@@ -155,7 +167,10 @@ export default function (
       const name = uci.get("portweaver", section_id, "name") as string;
 
       const status = ddnsStatuses[name] || {
-        status: "unknown",
+        status:
+          uci.get("portweaver", "global", "ddns_enabled") === "0"
+            ? "disabled"
+            : "unknown",
         name: "",
         provider: "",
         section: section_id,
@@ -534,7 +549,19 @@ export default function (
     try {
       const result = await rpcClient.getDdnsStatus();
 
-      const statuses = result?.ddns_status || [];
+      if (!result?.ddns_status) return;
+      const statuses = result.ddns_status.slice();
+      const activeNames = new Set(statuses.map((status) => status.name));
+      for (const name of Object.keys(ddnsStatuses)) {
+        if (activeNames.has(name)) continue;
+        statuses.push({
+          ...ddnsStatuses[name],
+          status: "disabled",
+          last_ip: "",
+          last_update: 0,
+          message: "",
+        });
+      }
 
       for (const status of statuses) {
         const oldStatus = ddnsStatuses[status.name];
