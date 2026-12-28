@@ -112,6 +112,27 @@ define BuildVariant
 		--prefix $(3)
 endef
 
+# Zig's built-in git client cannot reach github.com's smart-HTTP endpoint
+# from restricted build networks ("unable to discover remote git server
+# capabilities"). Fetch each pinned git+https dependency in build.zig.zon
+# as a codeload tarball and rewrite the entry to a file:// URL; the
+# tarball contains the same tree, so the pinned .hash stays valid.
+define Build/Prepare
+	$(call Build/Prepare/Default)
+	cd $(PKG_BUILD_DIR) && \
+	for url in $$$$(grep -oE 'git\+https://github\.com/[^"?]+(\?[^"#]*)?#[0-9a-f]+' build.zig.zon); do \
+		repo=$$$$(echo "$$$$url" | sed -e 's|^git+https://github.com/||' -e 's|[?#].*||'); \
+		sha=$$$${url##*\#}; \
+		tarball="$(DL_DIR)/zigdep-$$$$(basename $$$$repo)-$$$$sha.tar.gz"; \
+		if [ ! -s "$$$$tarball" ]; then \
+			echo "Fetching zig dependency $$$$repo@$$$$sha"; \
+			wget -q -O "$$$$tarball.dl" "https://codeload.github.com/$$$$repo/tar.gz/$$$$sha" && \
+				mv "$$$$tarball.dl" "$$$$tarball" || { rm -f "$$$$tarball.dl"; exit 1; }; \
+		fi; \
+		sed -i "s|$$$$url|file://$$$$tarball|g" build.zig.zon; \
+	done
+endef
+
 define Build/Compile
 	# Use the pinned Zig version, downloading it if the staged compiler differs
 	@if [ ! -x "$(ZIG)" ] || [ "$$($(ZIG) version)" != "$(ZIG_VERSION)" ]; then \

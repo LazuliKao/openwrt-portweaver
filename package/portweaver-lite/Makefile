@@ -6,7 +6,10 @@ PKG_RELEASE:=4
 
 PKG_SOURCE_DATE:=2026-12-27
 PKG_SOURCE_VERSION:=d62fba3fe2f82c3298a5f2937bd9b329c5c630b1
-PKG_BUILD_DIR:=$(BUILD_DIR)/portweaver-$(PKG_SOURCE_VERSION)
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_SOURCE_VERSION)
+# The codeload tarball's inner directory is portweaver-<sha>; rename it
+# while extracting so it matches PKG_BUILD_DIR (same trick as optee-os.mk).
+TAR_OPTIONS+= --transform 's/^portweaver-/portweaver-lite-/'
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_SOURCE_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/LazuliKao/portweaver/tar.gz/$(PKG_SOURCE_VERSION)?
 PKG_HASH:=91aa9663b7cd90cad9c70462e87ad23dd9aed29253f9dff46362d94dcb768fcc
@@ -89,6 +92,27 @@ define BuildVariant
 		-Doptimize=$(ZIG_OPTIMIZE) \
 		$(2) \
 		--prefix $(3)
+endef
+
+# Zig's built-in git client cannot reach github.com's smart-HTTP endpoint
+# from restricted build networks ("unable to discover remote git server
+# capabilities"). Fetch each pinned git+https dependency in build.zig.zon
+# as a codeload tarball and rewrite the entry to a file:// URL; the
+# tarball contains the same tree, so the pinned .hash stays valid.
+define Build/Prepare
+	$(call Build/Prepare/Default)
+	cd $(PKG_BUILD_DIR) && \
+	for url in $$$$(grep -oE 'git\+https://github\.com/[^"?]+(\?[^"#]*)?#[0-9a-f]+' build.zig.zon); do \
+		repo=$$$$(echo "$$$$url" | sed -e 's|^git+https://github.com/||' -e 's|[?#].*||'); \
+		sha=$$$${url##*\#}; \
+		tarball="$(DL_DIR)/zigdep-$$$$(basename $$$$repo)-$$$$sha.tar.gz"; \
+		if [ ! -s "$$$$tarball" ]; then \
+			echo "Fetching zig dependency $$$$repo@$$$$sha"; \
+			wget -q -O "$$$$tarball.dl" "https://codeload.github.com/$$$$repo/tar.gz/$$$$sha" && \
+				mv "$$$$tarball.dl" "$$$$tarball" || { rm -f "$$$$tarball.dl"; exit 1; }; \
+		fi; \
+		sed -i "s|$$$$url|file://$$$$tarball|g" build.zig.zon; \
+	done
 endef
 
 define Build/Compile
