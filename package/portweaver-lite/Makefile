@@ -6,7 +6,10 @@ PKG_RELEASE:=4
 
 PKG_SOURCE_DATE:=2026-12-27
 PKG_SOURCE_VERSION:=d62fba3fe2f82c3298a5f2937bd9b329c5c630b1
-PKG_BUILD_DIR:=$(BUILD_DIR)/portweaver-$(PKG_SOURCE_VERSION)
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_SOURCE_VERSION)
+# The codeload tarball's inner directory is portweaver-<sha>; rename it
+# while extracting so it matches PKG_BUILD_DIR (same trick as optee-os.mk).
+TAR_OPTIONS+= --transform 's/^portweaver-/portweaver-lite-/'
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_SOURCE_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/LazuliKao/portweaver/tar.gz/$(PKG_SOURCE_VERSION)?
 PKG_HASH:=91aa9663b7cd90cad9c70462e87ad23dd9aed29253f9dff46362d94dcb768fcc
