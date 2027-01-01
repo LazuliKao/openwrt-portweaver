@@ -349,74 +349,76 @@ export default function (
           name: sec.name as string,
         }),
       );
-      const promises = nodes.map((node) => {
-        const nodeName = node.name;
+      const promises = nodes
+        .filter((node) => typeof node.name === "string" && node.name.length > 0)
+        .map((node) => {
+          const nodeName = node.name;
 
-        return rpcClient
-          .getFrpsInfo(nodeName)
-          .then((res) => {
-            const oldStatus = nodeStatuses[node.key]?.status;
+          return rpcClient
+            .getFrpsInfo(nodeName)
+            .then((res) => {
+              const oldStatus = nodeStatuses[node.key]?.status;
 
-            const rawStatus = res.status ?? "unavailable";
-            const newStatus: FrpsState = [
-              "running",
-              "connected",
-              "connecting",
-              "error",
-              "stopped",
-              "unavailable",
-            ].includes(rawStatus)
-              ? (rawStatus as FrpsState)
-              : ("unavailable" as FrpsState);
+              const rawStatus = res.status ?? "unavailable";
+              const newStatus: FrpsState = [
+                "running",
+                "connected",
+                "connecting",
+                "error",
+                "stopped",
+                "unavailable",
+              ].includes(rawStatus)
+                ? (rawStatus as FrpsState)
+                : ("unavailable" as FrpsState);
 
-            nodeStatuses[node.key] = {
-              status: newStatus,
-              last_error: res.last_error || "",
-            };
+              nodeStatuses[node.key] = {
+                status: newStatus,
+                last_error: res.last_error || "",
+              };
 
-            if (oldStatus !== newStatus) {
+              if (oldStatus !== newStatus) {
+                const container = statusElements[node.key];
+
+                if (container && container.childNodes.length >= 2) {
+                  const indicator = container.childNodes[0] as HTMLElement;
+                  const textSpan = container.childNodes[1] as HTMLElement;
+
+                  // Get fresh theme colors at update time
+                  const colors = getStatusColors();
+                  const statusColor = colors[newStatus] || colors.unavailable;
+                  indicator.style.backgroundColor = statusColor;
+
+                  const statusText = STATUS_LABELS[newStatus] || newStatus;
+                  textSpan.textContent = statusText;
+                }
+
+                const actionBtn = actionButtons[node.key];
+                if (actionBtn) {
+                  const isRunning = newStatus !== "stopped";
+                  actionBtn.disabled = !isRunning;
+                }
+              }
+            })
+            .catch(() => {
+              nodeStatuses[node.key] = {
+                status: "error",
+                last_error: "Failed to fetch status",
+              };
+
               const container = statusElements[node.key];
-
               if (container && container.childNodes.length >= 2) {
                 const indicator = container.childNodes[0] as HTMLElement;
                 const textSpan = container.childNodes[1] as HTMLElement;
-
-                // Get fresh theme colors at update time
-                const colors = getStatusColors();
-                const statusColor = colors[newStatus] || colors.unavailable;
-                indicator.style.backgroundColor = statusColor;
-
-                const statusText = STATUS_LABELS[newStatus] || newStatus;
-                textSpan.textContent = statusText;
+                indicator.style.backgroundColor = "#F44336";
+                textSpan.textContent = _("Error");
               }
 
               const actionBtn = actionButtons[node.key];
               if (actionBtn) {
-                const isRunning = newStatus !== "stopped";
-                actionBtn.disabled = !isRunning;
+                actionBtn.disabled = true;
               }
-            }
-          })
-          .catch(() => {
-            nodeStatuses[node.key] = {
-              status: "error",
-              last_error: "Failed to fetch status",
-            };
-
-            const container = statusElements[node.key];
-            if (container && container.childNodes.length >= 2) {
-              const indicator = container.childNodes[0] as HTMLElement;
-              const textSpan = container.childNodes[1] as HTMLElement;
-              indicator.style.backgroundColor = "#F44336";
-              textSpan.textContent = _("Error");
-            }
-
-            const actionBtn = actionButtons[node.key];
-            if (actionBtn) {
-              actionBtn.disabled = true;
-            }
-          });
-      });
+            });
+        });
       await Promise.all(promises);
     } catch (e) {
       console.error("Polling for FRPS status failed:", e);
