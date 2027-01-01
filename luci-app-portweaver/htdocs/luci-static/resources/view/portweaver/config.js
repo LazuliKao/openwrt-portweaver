@@ -3147,7 +3147,7 @@ let frpc_p = {
             let e = (await L.uci.sections("portweaver", "frpc_node")).map((e)=>({
                     key: e[".name"],
                     name: e.name
-                })).map((e)=>{
+                })).filter((e)=>"string" == typeof e.name && e.name.length > 0).map((e)=>{
                 let t = e.name;
                 return rpcClient.getFrpcInfo(t).then((t)=>{
                     var o, a;
@@ -3375,7 +3375,7 @@ let frps_s = {
             let e = (await L.uci.sections("portweaver", "frps_node")).map((e)=>({
                     key: e[".name"],
                     name: e.name
-                })).map((e)=>{
+                })).filter((e)=>"string" == typeof e.name && e.name.length > 0).map((e)=>{
                 let t = e.name;
                 return rpcClient.getFrpsInfo(t).then((t)=>{
                     var o, n;
